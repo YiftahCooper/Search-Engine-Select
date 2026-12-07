@@ -261,6 +261,7 @@
 }
 [mod-id="search-engine-select"] #ses-engine-manager input,
 [mod-id="search-engine-select"] #ses-engine-manager button,
+[mod-id="search-engine-select"] #ses-engine-manager select,
 [mod-id="search-engine-select"] #ses-engine-manager label {
   margin: 0;
   min-width: 0;

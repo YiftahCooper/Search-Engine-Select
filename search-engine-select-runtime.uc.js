@@ -3,8 +3,8 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.4
-// @lastUpdated     2026-11-07
+// @version         1.3.5
+// @lastUpdated     2026-12-07
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
 // ==/UserScript==
@@ -42,7 +42,7 @@
     return [...new Set([...candidates, genericSearchIcon])];
   }
   function setSearchEngineIcon(img, engine) {
-    const candidates = searchEngineIcons(engine);
+    let candidates = searchEngineIcons(engine);
     let index = 0;
     img.alt = '';
     img.setAttribute('referrerpolicy', 'no-referrer');
@@ -52,6 +52,22 @@
       img.onerror = index < candidates.length - 1 ? advance : null;
       img.src = candidates[index++];
     };
+    // Firefox 126+ engines expose their bundled icon only through getIconURL().
+    // Ask for it first, so unedited browser engines show their own local icon
+    // without a favicon request; fall back to the list above if it has none.
+    if (!engine?.sesId && !engine?.iconURI && typeof engine?.getIconURL === 'function') {
+      const token = img.sesIconToken = {};
+      const start = url => {
+        if (img.sesIconToken !== token) return;
+        if (url) candidates = [url, ...candidates];
+        advance();
+      };
+      let pending;
+      try { pending = Promise.resolve(engine.getIconURL(32)); } catch { pending = Promise.resolve(); }
+      pending.then(url => start(typeof url === 'string' ? url : ''), () => start(''));
+      return;
+    }
+    img.sesIconToken = null;
     advance();
   }
 
@@ -945,6 +961,8 @@ function mountSineSettings() {
       this.hideOptionsOnClickOutside();
       this.updateSwitcherVisibility();
       this.observeSelectedBrowser();
+      // Glance animates its position; Zen 1.25 fires GlanceOpen when it settles
+      // (handled below). The timer covers Zen versions without that event.
       if (this.isVisible() && gBrowser.selectedTab?.hasAttribute("zen-glance-tab"))
         this.schedulePosition();
     },
@@ -1052,10 +1070,20 @@ function mountSineSettings() {
       let top = this._preferredTop;
       const px = /^(\d+(?:\.\d+)?)px$/.exec(top);
       if (px) {
-        const max = Math.max(10, window.innerHeight - container.offsetHeight - 10);
-        top = `${Math.min(Math.max(Number(px[1]), 10), max)}px`;
+        const {min, max} = this.topBounds();
+        top = `${Math.min(Math.max(Number(px[1]), min), max)}px`;
       }
       if (container.style.top !== top) container.style.top = top;
+    },
+    // Limits for style.top that keep the whole selector 10px inside the window.
+    // The stylesheet centres the selector on its top value (translateY(-50%))
+    // and scales it, so measure that offset instead of assuming none.
+    topBounds() {
+      const container = this._container, rect = container.getBoundingClientRect();
+      const height = rect.height || container.offsetHeight;
+      const shift = rect.height ? rect.top - container.offsetTop : 0;
+      const min = 10 - shift;
+      return {min, max: Math.max(min, window.innerHeight - height - 10 - shift)};
     },
     createUI() {
       this._preferredTop = sanitizeTop(PREFS2.yCoor);
@@ -1104,8 +1132,9 @@ function mountSineSettings() {
       if (!this._isDragging)
         return;
       e.preventDefault();
-      let newTop = this._initialTop + (e.clientY - this._startY), maxTop = window.innerHeight - this._container.offsetHeight - 10;
-      newTop = Math.max(10, Math.min(newTop, maxTop)), this._container.style.top = `${newTop}px`;
+      const {min, max} = this.topBounds();
+      let newTop = this._initialTop + (e.clientY - this._startY);
+      newTop = Math.max(min, Math.min(newTop, max)), this._container.style.top = `${newTop}px`;
     },
     stopDrag() {
       if (!this._isDragging)
@@ -1121,16 +1150,16 @@ function mountSineSettings() {
           "nsIWebProgressListener",
           "nsISupportsWeakReference"
         ])
-      }, this._boundListeners.handleTabSelect = this.handleTabSelect.bind(this), this._boundListeners.toggleOptions = this.toggleOptions.bind(this), this._boundListeners.hideOptionsOnClickOutside = this.hideOptionsOnClickOutside.bind(this), this._boundListeners.startDrag = this.startDrag.bind(this), this._boundListeners.doDrag = this.doDrag.bind(this), this._boundListeners.stopDrag = this.stopDrag.bind(this), this._boundListeners.onSplitViewActivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onSplitViewDeactivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onCompactModeToggled = this.updatePosition.bind(this), this._boundListeners.onResize = () => {
+      }, this._boundListeners.handleTabSelect = this.handleTabSelect.bind(this), this._boundListeners.toggleOptions = this.toggleOptions.bind(this), this._boundListeners.hideOptionsOnClickOutside = this.hideOptionsOnClickOutside.bind(this), this._boundListeners.startDrag = this.startDrag.bind(this), this._boundListeners.doDrag = this.doDrag.bind(this), this._boundListeners.stopDrag = this.stopDrag.bind(this), this._boundListeners.onSplitViewActivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onSplitViewDeactivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onCompactModeToggled = this.updatePosition.bind(this), this._boundListeners.onGlanceOpen = this.handleSplitOrGlance.bind(this), this._boundListeners.onResize = () => {
         this.applyPosition(), this.updatePosition();
       }, this._boundListeners.onTabClose = () => {
         this.updatePosition(), this.schedulePosition();
-      }, this._resizeObserver = new ResizeObserver(() => this.updatePosition()), this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("resize", this._boundListeners.onResize);
+      }, this._resizeObserver = new ResizeObserver(() => this.updatePosition()), this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.addEventListener("resize", this._boundListeners.onResize);
     },
     removeEventListeners() {
       if (gBrowser.tabContainer.removeEventListener("TabSelect", this._boundListeners.handleTabSelect), this._progressListener)
         gBrowser.removeTabsProgressListener(this._progressListener), this._progressListener = null;
-      this._engineSelect?.removeEventListener("click", this._boundListeners.toggleOptions), document.removeEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle?.removeEventListener("mousedown", this._boundListeners.startDrag), document.removeEventListener("mousemove", this._boundListeners.doDrag), document.removeEventListener("mouseup", this._boundListeners.stopDrag), gBrowser.tabContainer.removeEventListener("TabClose", this._boundListeners.onTabClose), window.removeEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.removeEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.removeEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.removeEventListener("resize", this._boundListeners.onResize);
+      this._engineSelect?.removeEventListener("click", this._boundListeners.toggleOptions), document.removeEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle?.removeEventListener("mousedown", this._boundListeners.startDrag), document.removeEventListener("mousemove", this._boundListeners.doDrag), document.removeEventListener("mouseup", this._boundListeners.stopDrag), gBrowser.tabContainer.removeEventListener("TabClose", this._boundListeners.onTabClose), window.removeEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.removeEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.removeEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.removeEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.removeEventListener("resize", this._boundListeners.onResize);
       try {
         this._resizeObserver?.disconnect();
       } catch {}

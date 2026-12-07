@@ -1,19 +1,19 @@
 [
   {
     "property": "extension.search-engine-select.enabled",
-    "label": "Enable Search Engine Select",
+    "label": "Show the engine selector on search pages",
     "type": "checkbox",
     "placeholder": false,
     "defaultValue": true,
-    "description": "Globally enables or disables the floating search engine switcher UI."
+    "description": "Turns the floating selector on or off. Engine settings below stay available either way."
   },
   {
     "property": "extension.search-engine-select.remember-position",
-    "label": "Remember UI Position",
+    "label": "Remember where I drag the selector",
     "type": "checkbox",
     "placeholder": false,
     "defaultValue": true,
-    "description": "Saves the vertical position of the switcher after you drag it.",
+    "description": "Keeps the height you drag the selector to, also after a restart.",
     "conditions": [
       {
         "if": {
@@ -25,42 +25,59 @@
   },
   {
     "property": "extension.search-engine-select.size",
-    "label": "UI Size",
+    "label": "Selector size",
     "type": "dropdown",
     "defaultValue": "normal",
     "options": [
-      { "label": "Small", "value": "small" },
-      { "label": "Normal", "value": "normal" },
-      { "label": "Large", "value": "large" }
+      {
+        "label": "Small",
+        "value": "small"
+      },
+      {
+        "label": "Normal",
+        "value": "normal"
+      },
+      {
+        "label": "Large",
+        "value": "large"
+      }
     ],
-    "description": "Adjust the overall size of the search engine switcher."
+    "description": "Makes the selector and its engine list smaller or larger."
   },
   {
     "property": "extension.search-engine-select.theme",
-    "label": "UI Theme",
+    "label": "Selector colours",
     "type": "dropdown",
     "defaultValue": "dark",
     "options": [
-      { "label": "Dark", "value": "dark" },
-      { "label": "Light", "value": "light" },
-      { "label": "AMOLED", "value": "amoled" }
+      {
+        "label": "Dark",
+        "value": "dark"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "AMOLED",
+        "value": "amoled"
+      }
     ],
-    "description": "Choose a visual style for the switcher."
+    "description": "Colours of the selector and its engine list."
   },
   {
     "property": "extension.search-engine-select.open-in-new-tab",
-    "label": "Allow Ctrl-click and middle-click to open searches in a new tab",
+    "label": "Ctrl-click or middle-click an engine to search in a new background tab",
     "type": "checkbox",
     "defaultValue": true,
-    "description": "Opens a background tab (Command-click on macOS). Ordinary clicks use the current tab. When off, these extra gestures do nothing."
+    "description": "Command-click on macOS. A plain click always searches in the current tab. When off, these clicks do nothing."
   },
   {
     "property": "extension.search-engine-select.debug-mode",
-    "label": "Enable Debug Mode",
+    "label": "Write debug messages to the Browser Console",
     "type": "checkbox",
     "placeholder": false,
     "defaultValue": false,
-    "description": "Outputs detailed script information to the Browser Console."
+    "description": "Only needed when reporting a problem."
   }
 ]
-
