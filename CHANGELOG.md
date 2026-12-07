@@ -1,0 +1,69 @@
+# Changelog
+
+Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
+[Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
+
+## 1.3.5 (7 December 2026)
+
+Fixes found while checking the mod on Zen 1.25.1b.
+
+- Browser engines (Google, Bing, DuckDuckGo, ...) show their own icons from Zen again,
+  without asking the website for a favicon. Firefox 126 and later had removed the way
+  older versions found these icons.
+- Dragging the selector to the very top no longer pushes part of it off the screen.
+  A position saved that way by an older version is shown fully, without being changed.
+- In Glance, the selector moves to the Glance's edge when the opening animation ends,
+  instead of stopping where the page was halfway through the animation.
+- Plainer, consistently written setting names. The icon menu in the engine editor
+  lines up with the other fields.
+
+## 1.3.4 (7 November 2026)
+
+Performance and robustness fixes; settings and behaviour are otherwise unchanged.
+
+- The selector no longer watches every change in the browser window's interface. It
+  watches only where older versions placed their control.
+- If the search service is not ready at startup, the selector retries a few times with
+  increasing delays instead of staying off until restart. A later search-engine change
+  also starts it.
+- While the selector is hidden it skips position and layout work on tab switches,
+  window resizes and split-view changes. Closing many tabs schedules one repositioning
+  instead of one per tab.
+- A remembered position from a taller window is kept on screen, and returns when the
+  window grows again. The saved preference is not rewritten.
+- Unused upstream code paths were removed, including the unused settings deep link.
+
+## 1.3.3 (15 October 2026)
+
+Custom-image downloads reject redirects, keeping the direct-HTTPS-image rule. A failed
+load or refresh keeps the saved cached image.
+
+## 1.3.2 (15 October 2026)
+
+- Saving an engine edit after reordering or toggling another entry in the same Configure
+  window keeps both changes. A truly stale window still cannot overwrite external changes.
+- Multiline searches stay recognised and keep all search text when switching engines.
+- Google Images stays recognised after Google's redirect from `udm=2` to `tbm=isch`;
+  this alias is removed if its search URL is edited.
+
+## 1.3.1 (7 October 2026)
+
+- **One engine list.** Google Images, YouTube, Google Maps, Google Scholar, Reddit,
+  Reddit via Google and PDFs via Google appear as ordinary entries next to the browser
+  engines. Uncheck an engine to hide it while keeping its row, or remove it. Removed
+  engines can be restored from **Removed engines**.
+- Distinct bundled icons for all seven additions; they work offline.
+
+## 1.3.0 (7 October 2026)
+
+- Per-engine icons: default, a built-in symbol, or a direct HTTPS image URL that is
+  downloaded once, converted to a small PNG and stored with the settings.
+- Ctrl-click, Command-click on macOS, or middle-click an engine to search in a
+  background tab (a setting turns this off).
+- Switching away from Reddit via Google or PDFs via Google removes that preset's
+  `site:reddit.com` or `filetype:pdf` before searching the next engine.
+
+## 1.2.x and 1.1.34 (September–October 2026)
+
+Engine management moved into Sine's mod settings; editable, ordered engine list;
+the selector only appears on configured search pages; one selector per window.

@@ -1,0 +1,285 @@
+"""Capture the pictures used in README.md.
+
+Runs a disposable Zen with only this mod on a private, invisible Xvfb screen, using
+zenshot.py and zenprobe.py from the Zen-Mods repository (development/tools/).
+A local test server provides a fictional search engine ("Example Search") and its
+results page, so no real search or browsing appears in the pictures. Writes the
+pictures to screenshots/. Never touches any other Zen profile.
+
+Needs Python with numpy. Run (WSL):
+
+    ZENSHOT_TOOLS=<Zen-Mods>/development/tools \
+        python3 tools/readme_screenshots.py [shot ...] [--full]
+
+With no shot names it captures all of them. --full also saves each uncropped
+screen to .backup-scratch/shots/. ZENSHOT_DISPLAY picks the private screen
+(default 127.0.0.1:95).
+"""
+import html, http.server, os, socketserver, struct, sys, threading, time, urllib.parse, zlib
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+TOOLS = Path(os.environ.get('ZENSHOT_TOOLS', REPO.parent / 'Zen-Mods' / 'development' / 'tools'))
+sys.path.insert(0, str(TOOLS))
+from zenshot import Screen, _png  # noqa: E402
+
+OUT = REPO / 'screenshots'
+SCRATCH = REPO / '.backup-scratch' / 'shots'
+RESULTS = [('Hedgehog care basics', 'hedgehog-club.example/care',
+            'Feeding, housing and handling tips for a pet hedgehog, from first week to old age.'),
+           ('How hedgehogs hibernate', 'nature-notes.example/hibernation',
+            'Why hedgehogs sleep through winter, and how to help the ones in your garden.'),
+           ('Hedgehog houses you can build', 'garden-diy.example/hedgehog-house',
+            'A weekend project with untreated wood, a tunnel entrance and dry leaves.'),
+           ('Ten facts about hedgehogs', 'wild-facts.example/hedgehogs',
+            'They have about 5,000 spines, and each spine lasts about a year.')]
+ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#de5833"/><circle cx="7" cy="7" r="3.2" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M9.4 9.4l3 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>'
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        if u.path == '/favicon.ico':
+            body, ctype = ICON.encode(), 'image/svg+xml'
+        elif u.path == '/search':
+            term = html.escape(urllib.parse.parse_qs(u.query).get('q', [''])[0])
+            rows = ''.join(f'<div class=r><div class=u>{url}</div><a href="#">{t}</a><p>{d}</p></div>' for t, url, d in RESULTS)
+            body = f'''<!doctype html><meta charset=utf-8><title>{term} - Example Search</title>
+<link rel="icon" href="/favicon.ico"><style>body{{font:15px "Segoe UI",system-ui,sans-serif;margin:0;color:#202124;background:#fff}}
+header{{display:flex;align-items:center;gap:18px;padding:20px 32px;border-bottom:1px solid #e6e6e6}}
+.logo{{font-weight:700;font-size:20px;color:#de5833}} .box{{flex:0 1 560px;border:1px solid #dcdcdc;border-radius:22px;padding:9px 16px}}
+main{{padding:12px 32px 0 150px;max-width:640px}} .r{{margin:22px 0}} .u{{font-size:13px;color:#5f6368}}
+.r a{{font-size:19px;color:#1a0dab;text-decoration:none}} .r p{{margin:4px 0;color:#4d5156;line-height:1.5}}</style>
+<header><span class=logo>Example Search</span><div class=box>{term}</div></header><main>{rows}</main>'''.encode()
+            ctype = 'text/html; charset=utf-8'
+        else:
+            self.send_response(404)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.end_headers()
+        self.wfile.write(body)
+
+
+PREFS = {
+    'ui.systemUsesDarkTheme': 0, 'layout.css.prefers-color-scheme.content-override': 1,
+    'browser.theme.content-theme': 1, 'browser.theme.toolbar-theme': 1,
+    'sine.is-cosine': False, 'browser.chrome.toolbar_tips': False, 'browser.tabs.warnOnClose': False,
+}
+
+WRAP = ('const args = arguments; return (async (arguments) => {'
+        'const sleep = ms => new Promise(r => setTimeout(r, ms));'
+        'const until = async (f, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { const v = await f(); if (v) return v; await sleep(100); } return false; };'
+        'const SP = Services.scriptSecurityManager.getSystemPrincipal();'
+        'const C = () => document.getElementById("search-engine-switcher-container");'
+        'const rect = el => { const r = el.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height}; };'
+        '%s })(args);')
+
+SETUP = r'''
+  const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
+  await ss.init();
+  if (!(await ss.getVisibleEngines()).some(e => e.name === 'Example Search'))
+    await ss.addUserEngine({name: 'Example Search', url: arguments[0] + '/search?q={searchTerms}', alias: ''});
+  await sleep(1500);
+  document.querySelectorAll('zen-sidebar-notification').forEach(n => n.remove());
+  const t = gBrowser.addTab(arguments[0] + '/search?q=hedgehog%20care', {triggeringPrincipal: SP});
+  gBrowser.selectedTab = t;
+  await until(() => !t.hasAttribute('busy') && C()?.style.display === 'flex');
+  for (const other of [...gBrowser.tabs]) if (other !== t && other.linkedBrowser) gBrowser.removeTab(other);
+  await sleep(1000);
+  return [C()?.style.display, (await ss.getVisibleEngines()).map(e => e.name)];
+'''
+
+ZEN = []
+
+
+def pointer(*steps):
+    ZEN[0].m.command('Marionette:SetContext', {'value': 'chrome'})
+    ZEN[0].m.command('WebDriver:PerformActions', {'actions': [
+        {'type': 'pointer', 'id': 'mouse', 'parameters': {'pointerType': 'mouse'}, 'actions': list(steps)}]})
+
+
+def move(x, y):
+    return {'type': 'pointerMove', 'x': int(x), 'y': int(y), 'duration': 0}
+
+
+def click(x, y):
+    pointer(move(x, y), {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0})
+
+
+def away():
+    """Pointer off the selector, and no keyboard focus in it (focus keeps it open)."""
+    pointer(move(400, 700))
+    ZEN[0].m.chrome('document.activeElement?.blur(); gBrowser.selectedBrowser.focus();')
+
+
+def grab(s, name, crop, full=False):
+    if full:
+        s.grab(SCRATCH / f'{Path(name).stem}-full.png')
+    w, h = s.grab(OUT / name, crop=crop)
+    print(f'{name} {w}x{h}', flush=True)
+
+
+def selector_centre(js):
+    r = js('return rect(C());')
+    return r['x'] + r['w'] / 2, r['y'] + r['h'] / 2
+
+
+def close_list(js):
+    js('if (document.getElementById("ses-engine-options").style.display === "block") document.getElementById("ses-engine-select").click(); await sleep(300); return 1;')
+
+
+def hero(s, js, full):
+    """The engine list open on a results page."""
+    close_list(js)
+    js('Services.prefs.clearUserPref("extension.search-engine-select.y-coor"); Services.prefs.setBoolPref("extension.search-engine-select.enabled", false);'
+       'Services.prefs.setBoolPref("extension.search-engine-select.enabled", true); await until(() => C()?.style.display === "flex"); await sleep(800); return 1;')
+    x, y = selector_centre(js)
+    click(x - 10, y)
+    js('await sleep(700); return 1;')
+    pointer(move(x - 60, y))
+    js('await sleep(500); return 1;')
+    page = js('return rect(gBrowser.selectedBrowser);')
+    grab(s, 'hero.png', (page['x'] - 6, 0, 1280 - page['x'] + 6, y + 44), full)
+    close_list(js)
+    away()
+
+
+def at_rest(s, js, full):
+    """Left: resting at the window edge. Right: the pointer over it."""
+    close_list(js)
+    away()
+    js('await sleep(600); return 1;')
+    x, y = selector_centre(js)
+    crop = (1280 - 300, y - 60, 300, 120)
+    a, b = SCRATCH / 'rest.png', SCRATCH / 'hover.png'
+    s.grab(a, crop=crop)
+    pointer(move(x, y))
+    js('await sleep(700); return 1;')
+    s.grab(b, crop=crop)
+    if full:
+        s.grab(SCRATCH / 'hover-full.png')
+    away()
+    side_by_side([a, b], OUT / 'at-rest-and-hover.png')
+
+
+def themes(s, js, full):
+    """The three colour choices, with the pointer over the selector."""
+    paths = []
+    for theme in ['dark', 'light', 'amoled']:
+        js(f'Services.prefs.setStringPref("extension.search-engine-select.theme", "{theme}"); await sleep(500); return 1;')
+        x, y = selector_centre(js)
+        pointer(move(x, y))
+        js('await sleep(700); return 1;')
+        p = SCRATCH / f'theme-{theme}.png'
+        s.grab(p, crop=(1280 - 250, y - 40, 250, 80))
+        if full:
+            s.grab(SCRATCH / f'theme-{theme}-full.png')
+        paths.append(p)
+        away()
+    js('Services.prefs.clearUserPref("extension.search-engine-select.theme"); await sleep(300); return 1;')
+    side_by_side(paths, OUT / 'themes.png')
+
+
+OPEN_SETTINGS = r'''
+  const tab = gBrowser.addTab('about:preferences#sineMods', {triggeringPrincipal: SP});
+  gBrowser.selectedTab = tab;
+  const doc = () => tab.linkedBrowser.contentDocument;
+  await until(() => doc()?.querySelector('.sineItem .sineItemConfigureButton'), 15000); await sleep(1000);
+  doc().defaultView.gotoPref('paneSineMods'); await sleep(1500);
+  const item = [...doc().querySelectorAll('.sineItem')].find(i => i.textContent.includes('Search Engine Select'));
+  item.querySelector('.sineItemConfigureButton').click(); await sleep(1500);
+  window.__sesShotTab = tab;
+  return 1;
+'''
+
+
+def dialog_rect(js, part):
+    return js(r'''const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = doc.defaultView;
+      const d = [...doc.querySelectorAll('.sineItem dialog')].find(d => d.open);
+      const sx = cw.mozInnerScreenX - window.mozInnerScreenX, sy = cw.mozInnerScreenY - window.mozInnerScreenY;
+      const box = d.getBoundingClientRect();
+      if (arguments[0] === 'top') { d.scrollTop = 0; await sleep(300); }
+      else {
+        const row = [...d.querySelectorAll('.ses-manager-row')].find(r => r.textContent.includes('YouTube'));
+        [...row.querySelectorAll('button')].find(b => b.textContent === 'Edit').click();
+        await sleep(600);
+        d.scrollTop = d.scrollHeight;
+        await sleep(400);
+      }
+      await sleep(400);
+      const f = arguments[0] === 'top' ? null : d.querySelector('#ses-engine-manager form').getBoundingClientRect();
+      const list = d.querySelector('#ses-engine-manager .ses-manager-list').getBoundingClientRect();
+      return {x: sx + box.left, y: sy + box.top, w: box.width, h: box.height, fy: f && sy + f.top, fb: f && sy + f.bottom,
+              lb: sy + list.bottom};''', part)
+
+
+def settings(s, js, full):
+    js(OPEN_SETTINGS)
+    r = dialog_rect(js, 'top')
+    grab(s, 'settings.png', (r['x'] + 4, r['y'] + 4, r['w'] - 8, r['lb'] + 12 - r['y'] - 4), full)
+    r = dialog_rect(js, 'edit')
+    bottom = min(r['fb'] + 12, r['y'] + r['h'] - 4)
+    grab(s, 'edit-engine.png', (r['x'] + 4, r['fy'] - 12, r['w'] - 8, bottom - r['fy'] + 12), full)
+    js('gBrowser.removeTab(window.__sesShotTab); await sleep(500); return 1;')
+
+
+def load_png(path):
+    import numpy as np
+    data = Path(path).read_bytes()
+    w, h = struct.unpack('>II', data[16:24])
+    pos, idat = 8, b''
+    while pos < len(data):
+        n, tag = struct.unpack('>I4s', data[pos:pos + 8])
+        if tag == b'IDAT':
+            idat += data[pos + 8:pos + 8 + n]
+        pos += 12 + n
+    return np.frombuffer(zlib.decompress(idat), 'u1').reshape(h, 1 + w * 3)[:, 1:].reshape(h, w, 3)
+
+
+def side_by_side(paths, out, gap=24):
+    import numpy as np
+    imgs = [load_png(p) for p in paths]
+    h = max(i.shape[0] for i in imgs)
+    bg = np.array([236, 236, 238], 'u1')
+    canvas = np.empty((h, sum(i.shape[1] for i in imgs) + gap * (len(imgs) - 1), 3), 'u1')
+    canvas[:] = bg
+    x = 0
+    for i in imgs:
+        canvas[:i.shape[0], x:x + i.shape[1]] = i
+        x += i.shape[1] + gap
+    _png(out, canvas.shape[1], h, canvas.tobytes())
+    print(f'{out.name} {canvas.shape[1]}x{h}', flush=True)
+
+
+SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings}
+
+
+def main():
+    names = [a for a in sys.argv[1:] if not a.startswith('--')]
+    full = '--full' in sys.argv
+    srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Handler)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f'http://127.0.0.1:{srv.server_address[1]}'
+    OUT.mkdir(exist_ok=True)
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    display = os.environ.get('ZENSHOT_DISPLAY', '127.0.0.1:95')
+    with Screen(size=(1280, 800), scale=2, display=display) as s, s.zen('ses-shots', mods=[REPO], prefs=PREFS) as z:
+        z.ready()
+        ZEN.append(z)
+        s.fit(z)
+        time.sleep(2)
+        js = lambda body, *a: z.m.chrome(WRAP % body, *a)
+        print(js(SETUP, base), flush=True)
+        for name in names or list(SHOTS):
+            SHOTS[name](s, js, full)
+    srv.shutdown()
+
+
+if __name__ == '__main__':
+    main()

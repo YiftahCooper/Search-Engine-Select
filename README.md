@@ -1,97 +1,134 @@
 # Search Engine Select
 
-Version **1.3.4**, maintained in [YiftahCooper/Search-Engine-Select](https://github.com/YiftahCooper/Search-Engine-Select). Switch search engines from a floating selector on a search-results page. Manage the selector in **Sine > Search Engine Select > Configure**.
+Searched Google but want the same search on YouTube, Bing or Google Maps? Search Engine
+Select puts a small button on the edge of every search-results page. Click it, pick
+another engine, and the same words are searched there. No retyping.
 
-This MIT-licensed fork is based on [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select) version 1.1.32, commit `b58353d29d9cca5c431e3b3989a74f07eb4953ce`, by Bibek Bhusal. Original source is retained in Git history; provenance is in `UPSTREAM.json`.
+![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
-## New in 1.3.4
+*Version 1.3.5. A mod for [Zen Browser](https://zen-browser.app/), maintained by
+YiftahCooper as a fork of
+[Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select).*
 
-Performance and robustness fixes; settings and behavior are otherwise unchanged.
+## How it works
 
-- The selector no longer watches every change in the browser window's interface. It watches only where older versions placed their control.
-- If the search service is not ready at startup, the selector retries a few times with increasing delays instead of staying off until restart. A later search-engine change also starts it.
-- While the selector is hidden it skips position and layout work on tab switches, window resizes and split-view changes. Closing many tabs schedules one repositioning instead of one per tab.
-- A remembered position from a taller window is kept on screen, and returns when the window grows again. The saved preference is not rewritten.
-- Unused upstream code paths were removed, including the unused settings deep link.
+The button appears only on a results page of an engine it knows: the search engines
+installed in Zen (Settings → Search), plus the extra ones in this mod's own list. On any
+other page it stays out of the way. It sits on the right edge of the window (on the left
+if Zen's sidebar is on the right), and shows the current engine's icon. Point at it to
+see the engine's name.
 
-## New in 1.3.3
+![Left: the selector at rest, only an icon at the window edge. Right: with the pointer over it, it also shows the engine name and a drag handle.](screenshots/at-rest-and-hover.png)
 
-Custom-image downloads reject redirects, preserving the direct-HTTPS-image contract. A failed load or refresh retains the saved cached image. Existing engine configuration and cached icons remain unchanged.
+## Install
 
-## New in 1.3.2
+1. Install [Sine](https://github.com/CosmoCreeper/Sine), the mod manager for Zen.
+2. This mod runs JavaScript, so in Sine turn on **Enable installing JS from unofficial
+   sources**.
+3. In Sine, install from this GitHub address:
 
-- Saving an engine edit after reordering or toggling another entry in the same Configure window now retains both changes. A truly stale window still cannot overwrite external changes.
-- Multiline searches remain recognized and retain all search text when switching engines.
-- Google Images remains recognized after Google's redirect from `udm=2` to `tbm=isch`; this alias is removed if its search URL is edited.
+   ```text
+   https://github.com/YiftahCooper/Search-Engine-Select
+   ```
 
+4. Restart Zen.
 
-- **One engine list.** Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google, and PDFs via Google appear as ordinary entries alongside browser engines. There is no separate preset picker. Uncheck an engine to hide it from the selector while keeping its editable row, or remove it. Removed default/browser engines can be restored from **Removed engines**.
-- **Distinct, bundled default icons.** All seven additions have local service-specific artwork. Google Images has an image badge, Reddit via Google has a Google badge, and PDFs via Google has a red PDF document with a Google badge. Default icons require no image-server request and work offline. Existing user-selected icons remain intact; use **Reset to default**, then save, to return an edited entry to its default artwork.
-- Per-engine icons still offer default, a built-in symbol, or a direct HTTPS image URL.
-- Custom images have a preview, refresh, and reset control. The downloaded image is converted to a small PNG and stored with the engine's settings. It remains available offline and after ordinary mod updates. **Save engine** commits an edit; loading a preview alone does not. Refreshing never replaces the saved image until the edit is saved.
-- **Ctrl-click**, **Command-click** on macOS, or **middle-click** an engine to open the search in a background tab. The new mod setting enables these gestures by default; turn it off to ignore them. A normal click continues to use the current tab. Alt-click retains the existing Glance behavior.
-- Switching away from Reddit via Google or PDFs via Google removes that preset's `site:reddit.com` or `filetype:pdf` wrapper before sending the original search to the next engine.
+This fork replaces the original mod (it uses the same mod ID). Don't install both.
 
-## Install and configure
+**Where its settings are:** in Sine Mods, click the gear on the Search Engine Select
+card. In Zen 1.25, Zen's new settings window has a **Mods** button that opens an empty
+page (a known Sine issue); instead choose **More settings**, then **Sine Mods** in the
+list on the left. You can also type `about:preferences#sineMods` in the address bar.
 
-Use Sine's custom GitHub-repository installation with **https://github.com/YiftahCooper/Search-Engine-Select**, branch `main`. This JavaScript mod requires Sine's custom JavaScript support. Its `sine.allow-unsafe-js` setting applies globally to custom mods.
+## Using it
 
-The fork retains the original mod ID and replaces the upstream mod. Do not enable both copies together. Runtime files are `theme.json`, `preferences.json`, `style.css`, and `search-engine-select-runtime.uc.js`.
+- **Switch engine:** click the button, then click an engine. The search runs again in
+  the same tab.
+- **Search in a new tab:** Ctrl-click (Command-click on a Mac) or middle-click an engine.
+  The search opens in a background tab and you stay where you are.
+- **Search in Glance:** Alt-click an engine. Glance is Zen's preview window that floats
+  over the current page; close it to come back.
+- **Move it:** point at the button and drag the dotted handle up or down. Zen remembers
+  the height.
 
-All settings are in **Sine > Search Engine Select > Configure**, even when the floating selector is disabled. Drag an engine's dotted handle, or use **Move up / Move down**. Edit and remove apply to browser engines, including the default, and to custom engines. Removed browser and default engines appear under **Removed engines**, with **Restore**. Removing a user-added custom engine deletes its selector entry. These operations do not change Zen's own search configuration.
+It works in split view (it sits on the edge of the page you are using) and in Glance.
+Your search words carry over exactly, including other alphabets such as Hebrew, and
+symbols such as `&`.
 
-Custom search URLs must use HTTPS and contain exactly one `{searchTerms}` placeholder in the path or query. For example: `https://example.com/search?q={searchTerms}`. Search terms are URL-encoded automatically. Names are displayed as text. A stale settings window cannot silently overwrite a newer change made in another window.
+### The engine list
 
-### Choosing an icon
+Besides Zen's own engines, the list has seven extra entries: **Google Images, YouTube,
+Google Maps, Google Scholar, Reddit, Reddit via Google** (Google results from reddit.com
+only) and **PDFs via Google** (Google results that are PDF files). When you switch away
+from the last two, the added `site:reddit.com` or `filetype:pdf` is removed again.
 
-Select **Edit** beside an engine, then choose:
+The engine list in the mod's settings lets you change all of this:
 
-| Choice | Behavior |
-| --- | --- |
-| Default — automatic | Uses the bundled service artwork for the default additions, otherwise the engine's automatic favicon. |
-| Built-in symbol | Uses the selected local Picture, PDF, Discussion, Map, Book, or Search symbol. |
-| Custom image URL | Paste a direct HTTPS image link, load the preview, then save the engine. The image is cached in the settings. |
+![The mod's settings: six options at the top, then the Search engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
 
-Custom images may be PNG, JPEG, WebP, GIF, ICO, or SVG, up to 256 KB and 4096 pixels per dimension. They are reduced to a static 32×32 PNG; animation is not retained. Loading has an eight-second timeout. **Refresh icon** downloads the same URL again, and **Reset to default** removes the override when the engine is saved. A failed refresh preserves the previously saved image. Combined engine settings are limited to 512 KiB.
+- **Order:** drag an engine's dotted handle, or use **Move up** / **Move down**.
+- **Hide or remove:** uncheck an engine to hide it from the button but keep it in the
+  list. **Remove** takes it out of the list; removed engines can be brought back under
+  **Removed engines**.
+- **Add your own:** fill in **Engine name** and **Search URL** below the list. In the URL,
+  write `{searchTerms}` where the words go, for example
+  `https://example.com/search?q={searchTerms}`. It must start with `https://`.
+- **Edit:** change an engine's name, address or icon.
 
-Custom-image downloads omit credentials and referrers and reject redirects. The configured image server receives a request when an image is loaded or refreshed; using a saved custom image makes no further image-server request. Image URLs and cached PNGs are stored locally in the engine preference. Avoid putting private access tokens in image URLs.
+None of this changes Zen's own search settings.
 
-Default additions use bundled artwork. Other custom or edited engines try their configured origin's `/favicon.ico`, then a local generic search icon. There is no discovery of HTML icon links. Unedited browser engines first try their supplied icon, then their origin's favicon, then the existing Google favicon service for public-looking hostnames, then the local generic icon. That service receives only the hostname; recognized local/reserved names and IP literals are excluded. This check does not resolve DNS. Automatic icon requests carry no referrer or search terms.
+![Editing the YouTube entry: Engine name, Search URL with {searchTerms}, an Icon menu set to Default — automatic, the YouTube icon with Reset to default, and Save engine and Cancel edit buttons.](screenshots/edit-engine.png)
 
-## Settings and updates
+For the icon you can keep the default, pick a built-in symbol (picture, PDF, discussion,
+map, book or search), or paste a direct link to an HTTPS image. The image is downloaded
+once, made small, and saved with your settings, so it also works offline. Choose
+**Load preview**, then **Save engine**.
 
-Settings are stored in Zen preferences under `extension.search-engine-select.*`; engine configuration, order, overrides, and cached custom images are in `extension.search-engine-select.engines`. Ordinary mod updates preserve these preferences.
+## Settings
 
-Version 1, 2, and 3 engine settings are read without changing the stored value. The first successful edit saves version 4, retaining existing entries, order, removals, and icon overrides while separating deselection from removal. Existing equivalent entries are not duplicated. Older editors do not support version 4; downgrading requires a compatible settings backup. Invalid stored data is preserved and blocked rather than silently replaced. The existing recovery control backs up malformed data to a preference before resetting it.
+All of these apply at once, without a restart.
 
-There is no settings export/import feature in this release.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Show the engine selector on search pages | On | Turns the button on or off. The engine list in the settings stays available. |
+| Remember where I drag the selector | On | Keeps the height you dragged it to, also after a restart. Off: after a restart it is back where it was before. |
+| Selector size | Normal | Small, Normal or Large. |
+| Selector colours | Dark | Dark, Light or AMOLED (pure black). The colours don't follow Zen's light or dark mode, so pick the one you like. |
+| Ctrl-click or middle-click an engine to search in a new background tab | On | Off: those clicks do nothing; a plain click still works. |
+| Write debug messages to the Browser Console | Off | Only useful when reporting a problem. |
 
-## Detection and lifecycle
+![The selector in its three colours: Dark, Light and AMOLED.](screenshots/themes.png)
 
-The selector matches installed or explicitly configured GET search URLs by origin, path, term field, and fixed mode parameters. Reordered and extra parameters are allowed. Native attribution parameters such as `t`, `client`, and `source` are not required; user-configured fixed values remain constraints. Specific configured modes take precedence over a general engine on the same endpoint. Ordinary websites do not become engines merely because they have a `q` or `search` parameter. Navigating away closes the selector and clears its query.
+## Good to know
 
-POST search submissions are unsupported. A service that redirects to a different origin or search path may require its final search URL to be configured explicitly. Google Maps uses the documented Maps search URL; subsequent application navigation can change that URL and hide the selector.
+- **Privacy:** the extra engines' icons are built in. Zen's own engines use the icons Zen
+  ships. For engines you add, the mod asks that website for its small icon
+  (`/favicon.ico`). Your search words are only sent to the engine you click.
+- It only recognises ordinary search addresses. Sites that search with a hidden form
+  (POST), or that jump to a different address after searching, may not show the button;
+  adding the final results address as your own engine usually fixes that.
+- Google Maps can change its address as you move the map; the button may then disappear.
+- Tested on Zen 1.25.1b (December 2026) on Linux in a fresh profile, in light and dark
+  mode, with the sidebar on either side, compact mode, split view and Glance. Zen has no
+  official mod interface, so a Zen update can break things; please report it.
 
-One controller owns the selector in each browser window. Reload and unload clean up its controls, observers, and callbacks. Orphan roots from older versions are reclaimed by exact mod ID. Historical anonymous callbacks from upstream cannot be unregistered; restarting the browser clears those callbacks. The runtime entry URL introduced in 1.2.1 remains unchanged.
+## Troubleshooting
 
-## Development
+- **The button doesn't appear on a results page.** That engine isn't in the list, or
+  the page's address doesn't match it. Add it under **Engine name** / **Search URL**
+  using the address you see after a search, with your words replaced by
+  `{searchTerms}`.
+- **The settings page is empty in Zen 1.25.** Use **More settings → Sine Mods**, see
+  [Install](#install).
+- **Two buttons, or the old one still there.** You may have both this fork and the
+  original installed. Remove one in Sine and restart Zen.
+- **"Saved engine settings are invalid".** The stored list is damaged. The settings show
+  a button that backs it up and starts a fresh list.
 
-The runtime `search-engine-select-runtime.uc.js` is generated from `src/` by `build.mjs`.
-Sine installs the whole repository but loads only the files named in `theme.json`.
+## Credits and licence
 
-```sh
-npm ci
-npm test               # unit and behaviour tests (tests/*.test.mjs)
-node build.mjs         # regenerate the runtime from src/
-node build.mjs --check # confirm the runtime matches src/
-```
-
-`tests/README.md` describes the browser qualification and native probes.
-
-## Verification status
-
-Version 1.3.4 passes **89 automated tests**, generated-runtime equality and syntax checks. Its observer, startup-retry and positioning changes have not yet been checked in native Zen; the remaining results in this section were recorded for 1.3.3. Additional modeled matrices covered 405 source/destination/query combinations and 28 settings lifecycle scenarios across schemas 1–4. Independent review checked current-window versus stale-window editing behavior.
-
-A disposable Chromium run passed **17 production-runtime interaction/layout checks**: real drag ordering, Ctrl/middle/current-tab clicks, gesture disable, icon decoding and image caching/reset, normal-list changes, persistence, horizontal overflow, ordinary-page rejection and owner cleanup. Zen search/preferences services were simulated. These are browser-rendering/input results, not native Sine/Gecko proof.
-
-Disposable headless Linux and Windows 11 Zen **1.23.2b / Gecko 157.0.1** with pinned real Sine verify native route recognition and rejection, trusted click gestures, exactly-one background tabs, query fidelity, bundled icon decoding, actual Configure list/draft behavior, owner cleanup and process-restart persistence. Native image decoding/rasterization tests use deterministic transport for redirects, malformed/oversized images, failure preservation and real eight-second header/body deadlines. The Windows native drag-service test also reordered an engine in actual Sine Configure using trusted Gecko dragstart/drop events. That service remains unavailable in the headless Linux backend; supplementary Chromium drag ordering is separately verified. Search navigation uses synthetic pages and does not prove live service availability. Controlled Windows normal-tab and Essential context searches preserved the same English DuckDuckGo request; this does not establish the behavior of ordinary-profile cookies or accounts. The everyday profile, desktop and personal account state were not accessed, and ordinary-profile acceptance remains separate.
+Created by [Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select)
+(Vertex-Mods); this fork is based on upstream version 1.1.32 (details in
+`UPSTREAM.json`). MIT licence, see [LICENSE](LICENSE). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md); technical notes for developers are in
+[DEVELOPMENT.md](DEVELOPMENT.md).
