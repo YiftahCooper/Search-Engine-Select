@@ -3,6 +3,17 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.6 (7 December 2026)
+
+- New colour choice **Automatic**: the selector is light when Zen is light and dark when
+  Zen is dark. It is the default for new installs. If you already use this mod, your
+  colour stays as it is (Dark unless you changed it); pick Automatic in the settings to
+  switch.
+- The selector steps aside while Zen's floating address bar is open, so it no longer
+  sits brightly on top of the shade around the bar. It comes back when the bar closes.
+- Setting names in Title Case. The size and colour menus no longer offer a "None"
+  choice that did nothing useful.
+
 ## 1.3.5 (7 December 2026)
 
 Fixes found while checking the mod on Zen 1.25.1b.

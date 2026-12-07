@@ -20,6 +20,14 @@
     --ses-hover-bg: #1a1a1a;
   }
 
+  /* Automatic: Light or Dark, following the colour scheme Zen gives the window. */
+  @media -moz-pref("extension.search-engine-select.theme", "auto") {
+    --ses-bg-color: light-dark(#f0f0f2, #1c1b22);
+    --ses-text-color: light-dark(#15141a, #fbfbfe);
+    --ses-border-color: light-dark(#cfcfd8, #5a5a5e);
+    --ses-hover-bg: light-dark(#e0e0e6, #424246);
+  }
+
   @media -moz-pref("extension.search-engine-select.size", "small") {
     --ses-scale: 0.8;
   }
@@ -186,6 +194,12 @@
       }
     }
   }
+}
+
+/* Zen's floating address bar shades the page behind it; step aside until it closes. */
+:root:has(#urlbar[zen-floating-urlbar="true"]) #search-engine-switcher-container {
+  visibility: hidden !important;
+  opacity: 0 !important;
 }
 
 #search-engine-switcher-container button:focus-visible,

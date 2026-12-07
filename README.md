@@ -6,7 +6,7 @@ another engine, and the same words are searched there. No retyping.
 
 ![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
-*Version 1.3.5. A mod for [Zen Browser](https://zen-browser.app/), maintained by
+*Version 1.3.6. A mod for [Zen Browser](https://zen-browser.app/), maintained by
 YiftahCooper as a fork of
 [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select).*
 
@@ -16,7 +16,8 @@ The button appears only on a results page of an engine it knows: the search engi
 installed in Zen (Settings → Search), plus the extra ones in this mod's own list. On any
 other page it stays out of the way. It sits on the right edge of the window (on the left
 if Zen's sidebar is on the right), and shows the current engine's icon. Point at it to
-see the engine's name.
+see the engine's name. While Zen's floating address bar is open (for example after
+Ctrl+L), the button steps aside, and it comes back when the bar closes.
 
 ![Left: the selector at rest, only an icon at the window edge. Right: with the pointer over it, it also shows the engine name and a drag handle.](screenshots/at-rest-and-hover.png)
 
@@ -64,7 +65,7 @@ from the last two, the added `site:reddit.com` or `filetype:pdf` is removed agai
 
 The engine list in the mod's settings lets you change all of this:
 
-![The mod's settings: six options at the top, then the Search engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
+![The mod's settings: six options at the top (Selector Colours set to Automatic), then the Search engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
 
 - **Order:** drag an engine's dotted handle, or use **Move up** / **Move down**.
 - **Hide or remove:** uncheck an engine to hide it from the button but keep it in the
@@ -91,14 +92,14 @@ All of these apply at once, without a restart.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Show the engine selector on search pages | On | Turns the button on or off. The engine list in the settings stays available. |
-| Remember where I drag the selector | On | Keeps the height you dragged it to, also after a restart. Off: after a restart it is back where it was before. |
-| Selector size | Normal | Small, Normal or Large. |
-| Selector colours | Dark | Dark, Light or AMOLED (pure black). The colours don't follow Zen's light or dark mode, so pick the one you like. |
-| Ctrl-click or middle-click an engine to search in a new background tab | On | Off: those clicks do nothing; a plain click still works. |
-| Write debug messages to the Browser Console | Off | Only useful when reporting a problem. |
+| Show the Engine Selector on Search Pages | On | Turns the button on or off. The engine list in the settings stays available. |
+| Remember Where I Drag the Selector | On | Keeps the height you dragged it to, also after a restart. Off: after a restart it is back where it was before. |
+| Selector Size | Normal | Small, Normal or Large. |
+| Selector Colours | Automatic | **Automatic** is light when Zen is light and dark when Zen is dark. **Dark**, **Light** and **AMOLED** (pure black) always look the same. If you used this mod before version 1.3.6, your colours stay as they were (Dark unless you changed them); choose Automatic to switch. |
+| Ctrl-Click or Middle-Click an Engine to Search in a New Background Tab | On | Off: those clicks do nothing; a plain click still works. |
+| Write Debug Messages to the Browser Console | Off | Only useful when reporting a problem. |
 
-![The selector in its three colours: Dark, Light and AMOLED.](screenshots/themes.png)
+![The selector in its three fixed colours: Dark, Light and AMOLED. Automatic uses the Light look in light Zen and the Dark look in dark Zen.](screenshots/themes.png)
 
 ## Good to know
 

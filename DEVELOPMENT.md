@@ -25,6 +25,13 @@ When you change the runtime, bump the version in `src/switcher.js` (header),
 
 ## Where settings are stored
 
+Sine writes a setting's default into the user's preferences when its settings page
+lists the mod, but only if that preference does not exist yet. So the Automatic colour
+default (1.3.6) reaches new installs only. Existing installs keep their saved colour,
+which is `dark` both for people who chose Dark and for people who never changed it; the
+two can't be told apart, so neither is moved. An unset or empty colour preference keeps
+the Dark look.
+
 Settings are Zen preferences under `extension.search-engine-select.*`. The engine list,
 order, overrides and cached custom images are one JSON value in
 `extension.search-engine-select.engines`. Ordinary mod updates keep these preferences.
@@ -75,6 +82,13 @@ The runtime file name introduced in 1.2.1 must stay unchanged.
 
 ## Verification history
 
+- 1.3.6 (December 2026): checked in a disposable Zen 1.25.1b (Linux, Sine fixture):
+  Automatic colours in light, dark and system-following Zen and in a private window
+  (always dark, like Zen); Dark, Light and AMOLED unchanged in both Zen modes; Sine writes
+  `auto` only when the colour preference does not exist yet, and an existing `dark` or
+  `light` value stays; the selector is hidden while the floating address bar is open
+  (Ctrl+L) and back after Escape; a mouse-opened address bar in the sidebar does not
+  hide it.
 - 1.3.5 (December 2026): 92 unit tests; checked by hand in a disposable Zen 1.25.1b
   (Linux, Sine fixture): detection, plain/Ctrl/middle/Alt clicks, Hebrew and `&` in
   queries, drag limits, Glance and split-view placement, sidebar on the right, compact

@@ -69,6 +69,8 @@ PREFS = {
     'ui.systemUsesDarkTheme': 0, 'layout.css.prefers-color-scheme.content-override': 1,
     'browser.theme.content-theme': 1, 'browser.theme.toolbar-theme': 1,
     'sine.is-cosine': False, 'browser.chrome.toolbar_tips': False, 'browser.tabs.warnOnClose': False,
+    # The default for new installs (Sine writes it when its settings page lists the mod).
+    'extension.search-engine-select.theme': 'auto',
 }
 
 WRAP = ('const args = arguments; return (async (arguments) => {'
@@ -168,7 +170,7 @@ def at_rest(s, js, full):
 
 
 def themes(s, js, full):
-    """The three colour choices, with the pointer over the selector."""
+    """The three fixed colour choices (Automatic uses Light or Dark), pointer over the selector."""
     paths = []
     for theme in ['dark', 'light', 'amoled']:
         js(f'Services.prefs.setStringPref("extension.search-engine-select.theme", "{theme}"); await sleep(500); return 1;')
@@ -181,7 +183,7 @@ def themes(s, js, full):
             s.grab(SCRATCH / f'theme-{theme}-full.png')
         paths.append(p)
         away()
-    js('Services.prefs.clearUserPref("extension.search-engine-select.theme"); await sleep(300); return 1;')
+    js('Services.prefs.setStringPref("extension.search-engine-select.theme", "auto"); await sleep(300); return 1;')
     side_by_side(paths, OUT / 'themes.png')
 
 

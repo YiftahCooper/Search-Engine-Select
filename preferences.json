@@ -1,7 +1,7 @@
 [
   {
     "property": "extension.search-engine-select.enabled",
-    "label": "Show the engine selector on search pages",
+    "label": "Show the Engine Selector on Search Pages",
     "type": "checkbox",
     "placeholder": false,
     "defaultValue": true,
@@ -9,7 +9,7 @@
   },
   {
     "property": "extension.search-engine-select.remember-position",
-    "label": "Remember where I drag the selector",
+    "label": "Remember Where I Drag the Selector",
     "type": "checkbox",
     "placeholder": false,
     "defaultValue": true,
@@ -25,8 +25,9 @@
   },
   {
     "property": "extension.search-engine-select.size",
-    "label": "Selector size",
+    "label": "Selector Size",
     "type": "dropdown",
+    "placeholder": false,
     "defaultValue": "normal",
     "options": [
       {
@@ -46,10 +47,15 @@
   },
   {
     "property": "extension.search-engine-select.theme",
-    "label": "Selector colours",
+    "label": "Selector Colours",
     "type": "dropdown",
-    "defaultValue": "dark",
+    "placeholder": false,
+    "defaultValue": "auto",
     "options": [
+      {
+        "label": "Automatic",
+        "value": "auto"
+      },
       {
         "label": "Dark",
         "value": "dark"
@@ -63,18 +69,18 @@
         "value": "amoled"
       }
     ],
-    "description": "Colours of the selector and its engine list."
+    "description": "Colours of the selector and its engine list. Automatic follows Zen's light or dark mode."
   },
   {
     "property": "extension.search-engine-select.open-in-new-tab",
-    "label": "Ctrl-click or middle-click an engine to search in a new background tab",
+    "label": "Ctrl-Click or Middle-Click an Engine to Search in a New Background Tab",
     "type": "checkbox",
     "defaultValue": true,
     "description": "Command-click on macOS. A plain click always searches in the current tab. When off, these clicks do nothing."
   },
   {
     "property": "extension.search-engine-select.debug-mode",
-    "label": "Write debug messages to the Browser Console",
+    "label": "Write Debug Messages to the Browser Console",
     "type": "checkbox",
     "placeholder": false,
     "defaultValue": false,
