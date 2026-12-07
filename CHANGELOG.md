@@ -9,7 +9,8 @@ Fixes found while checking the mod on Zen 1.25.1b.
 
 - Browser engines (Google, Bing, DuckDuckGo, ...) show their own icons from Zen again,
   without asking the website for a favicon. Firefox 126 and later had removed the way
-  older versions found these icons.
+  older versions found these icons. A slow icon answer can no longer replace an icon
+  you just picked in the engine editor, or load anything after the mod is switched off.
 - Dragging the selector to the very top no longer pushes part of it off the screen.
   A position saved that way by an older version is shown fully, without being changed.
 - In Glance, the selector moves to the Glance's edge when the opening animation ends,

@@ -60,3 +60,46 @@ test('the selector follows a Glance to where it settles (GlanceOpen), not where 
   h.w.dispatchEvent(new h.w.Event('GlanceOpen'));
   assert.equal(container(h).style.getPropertyValue('--ses-pane-x'), '294.5px');
 });
+
+// A Zen icon lookup that resolves late, controlled by the test.
+function delayedEngine(name, origin) {
+  let resolve; const pending = new Promise(r => { resolve = r; });
+  return { engine: { id: name, name, getIconURL: () => pending,
+    getSubmission: term => ({ uri: { spec: `${origin}/?q=${encodeURIComponent(term)}` }, postData: null }) }, resolve };
+}
+
+test('a late Zen icon lookup does not replace the icon chosen in Configure', async t => {
+  const google = delayedEngine('Google', 'https://www.google.com');
+  const h = await harness({settings: true, getEngines: async () => [google.engine]}); t.after(() => h.close());
+  await settle();
+  h.document.querySelector('[data-ses-engine="native:Google"] [data-ses-action="edit"]').click();
+  const choice = h.document.querySelector('[name="ses-icon"]');
+  const builtin = [...choice.options].find(o => o.value.startsWith('builtin:')).value;
+  choice.value = builtin; choice.dispatchEvent(new h.w.Event('change'));
+  const preview = h.document.querySelector('.ses-icon-preview'), chosen = preview.getAttribute('src');
+  google.resolve('blob:system/google'); await settle();
+  assert.equal(preview.getAttribute('src'), chosen);
+  assert.equal(preview.onerror, null, 'no fallback of the old lookup is left on the preview');
+});
+
+test('an icon lookup that resolves after unload or a list refresh loads nothing', async t => {
+  const google = delayedEngine('Google', 'https://www.google.com');
+  const h = await harness({getEngines: async () => [google.engine]}); t.after(() => h.close());
+  await settle();
+  // Google's images wait for the lookup; preset engines have their icons already.
+  const images = [...h.document.querySelectorAll('#search-engine-switcher-container img')].filter(img => !img.hasAttribute('src'));
+  assert.ok(images.length > 0);
+  h.unload();
+  google.resolve(''); await settle();
+  for (const img of images) assert.equal(img.getAttribute('src'), null);
+});
+
+test('a fallback after a failed icon stops once the image is discarded', async t => {
+  const h = await harness({getEngines: async () => [modernEngine('Google', 'https://www.google.com', '')]}); t.after(() => h.close());
+  await settle();
+  const img = [...h.document.querySelectorAll('.ses-engine-option')].find(x => x.textContent.trim() === 'Google').querySelector('img');
+  assert.equal(img.getAttribute('src'), 'https://www.google.com/favicon.ico');
+  h.unload();
+  img.onerror?.();
+  assert.equal(img.getAttribute('src'), 'https://www.google.com/favicon.ico', 'the Google favicon service is not asked');
+});

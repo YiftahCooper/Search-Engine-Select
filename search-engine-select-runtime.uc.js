@@ -49,16 +49,21 @@
     const advance = () => {
       // Install the handler before src, and remove it at the terminal fallback.
       // Each candidate is attempted at most once per rendered image.
-      img.onerror = index < candidates.length - 1 ? advance : null;
+      img.onerror = index < candidates.length - 1 ? next : null;
       img.src = candidates[index++];
     };
+    // Later fallbacks run only while the image is still shown, so an image
+    // discarded by a list refresh, settings change or unload sends no request.
+    const next = () => { if (img.isConnected) advance(); else img.onerror = null; };
     // Firefox 126+ engines expose their bundled icon only through getIconURL().
     // Ask for it first, so unedited browser engines show their own local icon
     // without a favicon request; fall back to the list above if it has none.
     if (!engine?.sesId && !engine?.iconURI && typeof engine?.getIconURL === 'function') {
       const token = img.sesIconToken = {};
       const start = url => {
-        if (img.sesIconToken !== token) return;
+        // Callers attach the image in the same task, so a detached image here
+        // was discarded (list refresh, unload) and must not load anything.
+        if (img.sesIconToken !== token || !img.isConnected) return;
         if (url) candidates = [url, ...candidates];
         advance();
       };
@@ -495,6 +500,9 @@ function searchUrlMatcher(engine) {
     imageLabel.hidden=load.hidden=iconHint.hidden=!custom;
     load.textContent=iconDraft?.kind==='url' && iconDraft.url===imageUrl.value.trim()?'Refresh icon':'Load preview';
     preview.hidden=false; iconStatus.textContent='';
+    // A new choice owns the preview: drop a pending Zen icon lookup and its
+    // fallbacks, so a late result can't replace the icon chosen here.
+    preview.sesIconToken=null; preview.onerror=null;
     if (iconChoice.value.startsWith('builtin:')) preview.src=builtinIcon(iconChoice.value.slice(8));
     else if(custom && iconDraft?.url===imageUrl.value.trim()) preview.src=iconDraft.data;
     else if(custom) { preview.hidden=true;preview.removeAttribute('src'); }

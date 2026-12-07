@@ -47,6 +47,9 @@ function createEngineSettings(container) {
     imageLabel.hidden=load.hidden=iconHint.hidden=!custom;
     load.textContent=iconDraft?.kind==='url' && iconDraft.url===imageUrl.value.trim()?'Refresh icon':'Load preview';
     preview.hidden=false; iconStatus.textContent='';
+    // A new choice owns the preview: drop a pending Zen icon lookup and its
+    // fallbacks, so a late result can't replace the icon chosen here.
+    preview.sesIconToken=null; preview.onerror=null;
     if (iconChoice.value.startsWith('builtin:')) preview.src=builtinIcon(iconChoice.value.slice(8));
     else if(custom && iconDraft?.url===imageUrl.value.trim()) preview.src=iconDraft.data;
     else if(custom) { preview.hidden=true;preview.removeAttribute('src'); }

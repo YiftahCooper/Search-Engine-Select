@@ -68,8 +68,9 @@ The engine list in the mod's settings lets you change all of this:
 
 - **Order:** drag an engine's dotted handle, or use **Move up** / **Move down**.
 - **Hide or remove:** uncheck an engine to hide it from the button but keep it in the
-  list. **Remove** takes it out of the list; removed engines can be brought back under
-  **Removed engines**.
+  list. **Remove** takes it out of the list. Zen's own engines and the seven added ones
+  can be brought back under **Removed engines**; an engine you added yourself is deleted
+  for good, so uncheck it instead if you may want it again.
 - **Add your own:** fill in **Engine name** and **Search URL** below the list. In the URL,
   write `{searchTerms}` where the words go, for example
   `https://example.com/search?q={searchTerms}`. It must start with `https://`.
@@ -103,7 +104,10 @@ All of these apply at once, without a restart.
 
 - **Privacy:** the extra engines' icons are built in. Zen's own engines use the icons Zen
   ships. For engines you add, the mod asks that website for its small icon
-  (`/favicon.ico`). Your search words are only sent to the engine you click.
+  (`/favicon.ico`). If one of Zen's engines has no icon of its own and its website gives
+  none, the mod asks Google's icon service for it, sending only the site's name (never
+  your search words, and never local or private addresses). Your search words are only
+  sent to the engine you click.
 - It only recognises ordinary search addresses. Sites that search with a hidden form
   (POST), or that jump to a different address after searching, may not show the button;
   adding the final results address as your own engine usually fixes that.
