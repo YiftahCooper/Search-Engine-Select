@@ -7,12 +7,13 @@ Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history a
 
 - New colour choice **Automatic**: the selector is light when Zen is light and dark when
   Zen is dark. It is the default for new installs. If you already use this mod, your
-  colour stays as it is (Dark unless you changed it); pick Automatic in the settings to
-  switch.
+  colour stays as it is (Dark unless you changed it), even if you never opened the
+  settings; pick Automatic in the settings to switch.
 - The selector steps aside while Zen's floating address bar is open, so it no longer
   sits brightly on top of the shade around the bar. It comes back when the bar closes.
 - Setting names in Title Case. The size and colour menus no longer offer a "None"
-  choice that did nothing useful.
+  choice that did nothing useful. If you had chosen "None", the settings now show what
+  the selector really used: Normal and Dark.
 
 ## 1.3.5 (7 December 2026)
 

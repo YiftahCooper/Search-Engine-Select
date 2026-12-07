@@ -20,8 +20,10 @@
     --ses-hover-bg: #1a1a1a;
   }
 
-  /* Automatic: Light or Dark, following the colour scheme Zen gives the window. */
-  @media -moz-pref("extension.search-engine-select.theme", "auto") {
+  /* Automatic: Light or Dark, following the colour scheme Zen gives the window.
+     Only after the script has checked that this is not an earlier install that
+     never stored a colour (theme-checked); until then it stays Dark. */
+  @media (-moz-pref("extension.search-engine-select.theme", "auto")) and (-moz-pref("extension.search-engine-select.theme-checked")) {
     --ses-bg-color: light-dark(#f0f0f2, #1c1b22);
     --ses-text-color: light-dark(#15141a, #fbfbfe);
     --ses-border-color: light-dark(#cfcfd8, #5a5a5e);
@@ -196,8 +198,10 @@
   }
 }
 
-/* Zen's floating address bar shades the page behind it; step aside until it closes. */
-:root:has(#urlbar[zen-floating-urlbar="true"]) #search-engine-switcher-container {
+/* Zen's floating address bar shades the page behind it; step aside until it closes.
+   :popover-open as well, because a window-modal prompt can close the bar's popover
+   and leave zen-floating-urlbar behind. */
+:root:has(#urlbar[zen-floating-urlbar="true"]:popover-open) #search-engine-switcher-container {
   visibility: hidden !important;
   opacity: 0 !important;
 }

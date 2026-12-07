@@ -26,11 +26,24 @@ When you change the runtime, bump the version in `src/switcher.js` (header),
 ## Where settings are stored
 
 Sine writes a setting's default into the user's preferences when its settings page
-lists the mod, but only if that preference does not exist yet. So the Automatic colour
-default (1.3.6) reaches new installs only. Existing installs keep their saved colour,
-which is `dark` both for people who chose Dark and for people who never changed it; the
-two can't be told apart, so neither is moved. An unset or empty colour preference keeps
-the Dark look.
+lists the mod, but only if that preference does not exist yet. An earlier install that
+never opened the settings has no stored colour either, so Sine alone would move it to
+the Automatic default (1.3.6). The script therefore settles the colour once, when it
+loads and before the settings page can draw the menus:
+
+- `y-coor` exists: an earlier release has run (every release since upstream 1.1.2,
+  January 2026, stores it on its first start, this fork's included, and Sine never
+  writes it). A missing colour, or an `auto` that only Sine
+  can have written, becomes `dark`. Stored choices are kept.
+- No `y-coor`: a new install. A missing colour becomes `auto`.
+- Either way `theme-checked` is set, and the check never runs again. The style sheet
+  shows Automatic only once `theme-checked` is true, so an earlier install never looks
+  Automatic, even between an update and the next start of the script.
+- Earlier releases offered "None", stored as `""`. Sine leaves such a dropdown unset and
+  shows its first item, so `""` becomes what the selector showed: `normal` and `dark`.
+
+Limit: a profile whose `y-coor` was reset by hand in `about:config` before updating
+counts as new and gets Automatic.
 
 Settings are Zen preferences under `extension.search-engine-select.*`. The engine list,
 order, overrides and cached custom images are one JSON value in
@@ -88,7 +101,15 @@ The runtime file name introduced in 1.2.1 must stay unchanged.
   `auto` only when the colour preference does not exist yet, and an existing `dark` or
   `light` value stays; the selector is hidden while the floating address bar is open
   (Ctrl+L) and back after Escape; a mouse-opened address bar in the sidebar does not
-  hide it.
+  hide it. After review, in fresh profiles: a new install got `auto` and the
+  Automatic look; profiles standing in for earlier installs (a stored `y-coor` with no
+  colour, with Sine's `auto`, with `""` for both menus, or with Light) started Dark,
+  Dark, Normal and Dark, and Light, and Sine's settings showed the same values after
+  listing the mod. Clearing `theme-checked` showed Dark with the colour still `auto`.
+  While a window-modal dialog (`gDialogBox`) was open over the floating address bar,
+  Zen closed the bar's popover but left `zen-floating-urlbar="true"`; the selector now
+  stays visible then (the earlier rule matched and hid it). After the dialog the bar
+  reopened, and Escape brought the selector back.
 - 1.3.5 (December 2026): 92 unit tests; checked by hand in a disposable Zen 1.25.1b
   (Linux, Sine fixture): detection, plain/Ctrl/middle/Alt clicks, Hebrew and `&` in
   queries, drag limits, Glance and split-view placement, sidebar on the right, compact

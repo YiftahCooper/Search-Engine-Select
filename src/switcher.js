@@ -609,6 +609,28 @@
     }
   };
   const removers = [];
+  // 1.3.6 colours and sizes, settled before Sine's settings page can draw the menus.
+  // Sine writes preferences.json's default ("auto") only where the colour has no
+  // stored value, which is also true of an earlier install that never opened the
+  // settings. Every release since upstream 1.1.2 stored y-coor on its first start
+  // (Sine never writes it), so a stored y-coor means an earlier install: it keeps Dark. The
+  // style sheet shows Automatic only after this check has run (theme-checked).
+  // Earlier "None" choices stored "", which Sine leaves unset and shows as the
+  // first item; they become what the selector actually showed, Normal and Dark.
+  (function settleAppearancePrefs() {
+    try {
+      const prefs = Services.prefs, root = 'extension.search-engine-select.';
+      const stored = name => prefs.getPrefType(root + name) === prefs.PREF_STRING ? prefs.getStringPref(root + name) : null;
+      if (stored('size') === '') prefs.setStringPref(root + 'size', 'normal');
+      if (stored('theme') === '') prefs.setStringPref(root + 'theme', 'dark');
+      if (prefs.getBoolPref(root + 'theme-checked', false)) return;
+      const theme = stored('theme');
+      if (prefs.getPrefType(root + 'y-coor') !== 0) {
+        if (theme === null || theme === 'auto') prefs.setStringPref(root + 'theme', 'dark');
+      } else if (theme === null) prefs.setStringPref(root + 'theme', 'auto');
+      prefs.setBoolPref(root + 'theme-checked', true);
+    } catch {}
+  })();
   const isSettingsPage = /^about:(preferences|settings)(?:[?#]|$)/.test(window.location.href);
   // Legacy releases had no registered owner to unload. Reclaim only this mod's
   // exact root ID: sweep the whole document once, then watch only direct
