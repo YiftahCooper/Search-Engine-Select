@@ -25,6 +25,12 @@ When you change the runtime, bump the version in `src/switcher.js` (header),
 
 ## Where settings are stored
 
+The four settings that need the selector carry Sine `conditions` on
+`extension.search-engine-select.enabled`. Sine (upstream `main`, December 2026) runs the
+condition check before the row is appended, so on opening every conditional row shows;
+`syncRows()` in `src/sine-settings.js` applies the condition once the rows exist and on
+each change of that pref.
+
 Debug logging has no control in the settings window since 1.3.7. Set
 `extension.search-engine-select.debug-mode` to `true` in `about:config` to write debug
 messages to the Browser Console. Sine shows only a setting's `label`; a description goes

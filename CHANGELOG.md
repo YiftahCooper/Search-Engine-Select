@@ -9,7 +9,9 @@ A review of the settings window and README.
 - Each setting now shows a short description under its name. Earlier versions had
   descriptions that Sine never displayed.
 - Size, colours, dragging and the Ctrl-click/middle-click setting hide while the selector
-  is turned off, since they do nothing then.
+  is turned off, since they do nothing then. They are also hidden when the settings open
+  with the selector off: Sine checks such conditions before it puts the rows on the page,
+  so the mod's settings script applies them too.
 - Plainer names: **Show the Selector on Search Pages**, **Remember Where I Drag It**,
   **Ctrl-Click or Middle-Click Searches in a New Tab**, **AMOLED (Pure Black)**, and in the
   engine list **Search Engines**, **Engine Name**, **Removed Engines**, **Automatic
