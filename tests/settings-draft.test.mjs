@@ -71,6 +71,7 @@ test('a stale draft is still rejected after a refreshed window changes its own l
 
 test('Automatic icon preview follows the search address as it is typed', async t => {
   const h = await harness({ settings: true }); t.after(() => h.close());
+  h.document.querySelector('dialog').setAttribute('open', '');   // as Sine shows it
   const preview = () => h.document.querySelector('.ses-icon-preview');
   const url = h.document.querySelector('[name="ses-url"]');
   const type = async value => { url.value = value; url.dispatchEvent(new h.w.Event('input')); await new Promise(r => setTimeout(r, 650)); await settle(); };
@@ -103,6 +104,7 @@ test('a pending Automatic icon redraw is dropped when the edit ends', async t =>
     () => h.document.querySelector('.sineItemConfigureButton').click(),
   ];
   for (const end of ends) {
+    h.document.querySelector('dialog').setAttribute('open', '');
     row(h, 'native:Google').querySelector('[data-ses-action="edit"]').click(); await settle();
     url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new h.w.Event('input'));
     end(); await settle();
@@ -114,4 +116,41 @@ test('a pending Automatic icon redraw is dropped when the edit ends', async t =>
     assert.ok(!/unsaved\.example|late\.example/.test(preview().getAttribute('src') || ''), end.toString());
     url.value = '';
   }
+});
+
+test('a pending Automatic icon redraw is dropped by Back up and reset invalid settings', async t => {
+  const h = await harness({ settings: true, prefs: { [config]: '{broken' } }); t.after(() => h.close());
+  h.document.querySelector('dialog').setAttribute('open', '');
+  const preview = () => h.document.querySelector('.ses-icon-preview');
+  const url = h.document.querySelector('[name="ses-url"]');
+  url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new h.w.Event('input'));
+  [...h.document.querySelectorAll('#ses-engine-manager button')].find(x => x.textContent === 'Back up and reset invalid settings').click();
+  await settle();
+  assert.equal(h.prefs.get(`${config}-backup`), '{broken');
+  assert.equal(url.value, '', 'the reset ends the draft');
+  const after = preview().getAttribute('src');
+  url.value = 'https://late.example/?q={searchTerms}';   // what a surviving timer would draw
+  await new Promise(r => setTimeout(r, 650)); await settle();
+  assert.equal(preview().getAttribute('src'), after);
+  assert.ok(!/unsaved\.example|late\.example/.test(preview().getAttribute('src') || ''));
+});
+
+test('a pending Automatic icon redraw does nothing once the dialog has closed, even before its close handler', async t => {
+  const h = await harness({ settings: true }); t.after(() => h.close());
+  const dialog = h.document.querySelector('dialog'); dialog.setAttribute('open', '');
+  const preview = () => h.document.querySelector('.ses-icon-preview');
+  const url = h.document.querySelector('[name="ses-url"]');
+  row(h, 'native:Google').querySelector('[data-ses-action="edit"]').click(); await settle();
+  const before = preview().getAttribute('src');
+  url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new h.w.Event('input'));
+  dialog.removeAttribute('open');                        // closed; its close event not yet handled
+  await new Promise(r => setTimeout(r, 650)); await settle();
+  assert.equal(preview().getAttribute('src'), before);
+  // A later edit is a different edit: a redraw scheduled for the earlier one does nothing.
+  dialog.setAttribute('open', '');
+  url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new h.w.Event('input'));
+  row(h, 'custom-preset-youtube').querySelector('[data-ses-action="edit"]').click(); await settle();
+  const youtube = preview().getAttribute('src');
+  await new Promise(r => setTimeout(r, 650)); await settle();
+  assert.equal(preview().getAttribute('src'), youtube);
 });

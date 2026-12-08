@@ -300,6 +300,24 @@ EDITOR_CHECK = r'''
   const late = preview.getAttribute('src');
   out.push(['a redraw pending when the edit ends does not run', late === ended && !/unsaved|late\.example/.test(late || ''), late]);
   url.value = '';
+  // The same for Back up and reset invalid settings: broken settings, Configure
+  // opened again, an address typed, then the reset at once.
+  const KEY = 'extension.search-engine-select.engines', saved = P.getStringPref(KEY, '');
+  P.setStringPref(KEY, '{broken');
+  d.close(); await sleep(300);
+  d.closest('.sineItem').querySelector('.sineItemConfigureButton').click(); await sleep(1200);
+  const resetButton = [...d.querySelectorAll('button')].find(b => b.textContent === 'Back up and reset invalid settings');
+  const shownBefore = !!resetButton && !resetButton.hidden;
+  url.focus(); url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new cw.Event('input', {bubbles: true}));
+  resetButton?.click(); await sleep(100);
+  const afterReset = preview.getAttribute('src');
+  url.value = 'https://late.example/?q={searchTerms}'; await sleep(900);
+  const lateReset = preview.getAttribute('src');
+  out.push(['Back up and reset drops a pending redraw', shownBefore && P.getStringPref(KEY + '-backup', '') === '{broken'
+    && lateReset === afterReset && !/unsaved|late\.example/.test(lateReset || ''), shownBefore, lateReset]);
+  url.value = '';
+  if (saved) P.setStringPref(KEY, saved); else P.clearUserPref(KEY);
+  P.clearUserPref(KEY + '-backup');
   return out;'''
 
 

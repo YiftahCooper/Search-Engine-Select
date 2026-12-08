@@ -522,16 +522,21 @@ function searchUrlMatcher(engine) {
   }
   // Typing an address redraws the Automatic icon once typing pauses, so partial
   // addresses send no icon requests. Any other redraw (a new edit, Cancel edit,
-  // closing or resetting the window) cancels a pending one, and the generation
-  // check stops a timer that fires anyway from drawing a draft that is gone.
+  // closing the window, either reset) cancels a pending one. The redraw itself
+  // also does nothing unless it is still the latest, the same edit is still open
+  // and Sine's dialog is still open: the timer can fire after the dialog has
+  // closed but before its close handler runs.
   let urlPreviewTimer = 0, urlPreviewGeneration = 0;
   function cancelUrlPreview() { clearTimeout(urlPreviewTimer); urlPreviewTimer = 0; ++urlPreviewGeneration; }
   url.addEventListener('input',()=>{
     cancelUrlPreview();
     if (iconChoice.value !== 'default') return;
-    const generation = urlPreviewGeneration;
+    const generation = urlPreviewGeneration, edit = editing;
     urlPreviewTimer = setTimeout(()=>{
-      if (!disposed && generation === urlPreviewGeneration && dialog.isConnected && iconChoice.value === 'default') updateIconPreview();
+      const host = dialog.closest('dialog');
+      if (disposed || generation !== urlPreviewGeneration || edit !== editing || !dialog.isConnected
+        || (host && !host.open) || iconChoice.value !== 'default') return;
+      updateIconPreview();
     },500);
   });
   let editingNative;
@@ -740,7 +745,8 @@ function searchUrlMatcher(engine) {
     try {
       if (Services.prefs.getStringPref(ENGINE_SETTINGS_PREF, '') !== rendered.raw) throw new Error('Settings changed in another window. Close and reopen Configure.');
       Services.prefs.setStringPref(`${ENGINE_SETTINGS_PREF}-backup`, rendered.raw);
-      saveEngineSettings(emptyEngineSettings(), rendered.raw); render();
+      // The settings an edit came from are gone: end it, with its pending icon redraw.
+      saveEngineSettings(emptyEngineSettings(), rendered.raw); clearEdit(); render();
     } catch (problem) { error.textContent = problem.message; }
   });
   dialog.append(heading, intro, list, removed, error, form, reset);

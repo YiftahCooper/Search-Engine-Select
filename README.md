@@ -83,8 +83,10 @@ downloaded once, made small and saved with your settings, so it works offline.
 
 ## Settings
 
-Every setting applies at once. Size, colours, dragging and the click setting show only
-while the selector is on; the engine list is always there.
+Settings apply as soon as you change them, except in the engine list: a new or edited
+engine is kept only when you press **Add engine** or **Save engine**. Size, colours,
+dragging and the click setting show only while the selector is on; the engine list is
+always there.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
