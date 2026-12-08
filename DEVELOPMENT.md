@@ -28,6 +28,9 @@ against the real selector on a results page, for each size and colour in light a
 Zen: size at rest and pointed at, icon size, background, border and text colours. It also
 checks that the preview hides while the selector is off and that loading twice leaves one
 preview. With `SES_COMPARE_OUT=<folder>` it writes side-by-side pictures there.
+`tools/remember_position_shots.py` photographs Remember Where I Drag It: normal place,
+dragged lower, and after a restart with the setting on (stays) and off (goes back), and
+prints PASS or FAIL for the place after the restart.
 
 When you change the runtime, bump the version in `src/switcher.js` (header),
 `theme.json` (`version`, `updatedAt`) and `CHANGELOG.md`.
