@@ -19,6 +19,9 @@ node build.mjs --check # confirm the runtime matches src/
 `tests/README.md` describes the browser qualification and native probes.
 `tools/readme_screenshots.py` regenerates the README pictures in a disposable Zen on a
 private virtual screen (see its docstring); it uses a local fictional search engine.
+`readme_screenshots.py editor` is a check, not a picture: it prints PASS or FAIL for the
+engine editor's icon preview (its size against the selector's icons, and the Automatic
+icon following a typed address).
 
 When you change the runtime, bump the version in `src/switcher.js` (header),
 `theme.json` (`version`, `updatedAt`) and `CHANGELOG.md`.

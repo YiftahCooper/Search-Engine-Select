@@ -19,6 +19,10 @@ A review of the settings window and README.
 - **Write Debug Messages to the Browser Console** left the settings window. It still works
   from `about:config` (`extension.search-engine-select.debug-mode`) for anyone reporting
   a problem.
+- In the engine editor, the **Automatic** icon preview follows the Search URL as you type
+  it (once typing pauses; a half-typed address keeps the engine's current icon), and the
+  preview is drawn at the selector's own size, so **Small** and **Large** show smaller and
+  larger.
 - README rewritten: features first, each setting explained where it applies.
 
 ## 1.3.6 (7 December 2026)

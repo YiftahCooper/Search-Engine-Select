@@ -506,15 +506,26 @@ function searchUrlMatcher(engine) {
     if (iconChoice.value.startsWith('builtin:')) preview.src=builtinIcon(iconChoice.value.slice(8));
     else if(custom && iconDraft?.url===imageUrl.value.trim()) preview.src=iconDraft.data;
     else if(custom) { preview.hidden=true;preview.removeAttribute('src'); }
-    else {
-      const item = rendered && [...rendered.settings.custom,...rendered.settings.overrides].find(item=>item.id===editing);
-      if(item) setSearchEngineIcon(preview,configuredEngine({...item,icon:undefined}));
-      else {
-        const original = presetForEngine(editing);
-        setSearchEngineIcon(preview,original ? configuredEngine({...original,id:editing}) : editingNative);
-      }
-    }
+    else setSearchEngineIcon(preview,automaticEngine());
   }
+  // Automatic: the icon the engine gets when saved with the address now in the
+  // Search URL box. An address that isn't valid yet keeps the saved engine's icon.
+  function automaticEngine() {
+    const item = rendered && [...rendered.settings.custom,...rendered.settings.overrides].find(item=>item.id===editing);
+    const original = presetForEngine(editing);
+    const saved = item ? configuredEngine({...item,icon:undefined}) : original ? configuredEngine({...original,id:editing}) : editingNative;
+    const draft = url.value.trim(), savedUrl = item?.url ?? original?.url ?? (editingNative ? engineTemplate(editingNative) : undefined);
+    if (draft === savedUrl) return saved;
+    try { return configuredEngine({...validateCustomEngine({id:editing || 'custom-draft',name:name.value.trim() || 'Engine',url:draft}),icon:undefined}); }
+    catch { return saved; }
+  }
+  // Typing an address redraws the Automatic icon once typing pauses, so partial
+  // addresses send no icon requests.
+  let urlPreviewTimer = 0;
+  url.addEventListener('input',()=>{
+    clearTimeout(urlPreviewTimer);
+    if (iconChoice.value === 'default') urlPreviewTimer = setTimeout(()=>{ if(!disposed && dialog.isConnected && iconChoice.value==='default') updateIconPreview(); },500);
+  });
   let editingNative;
   function resetIconDraft() { changeDraft();iconDraft=undefined;imageUrl.value='';iconChoice.value='default';updateIconPreview(); }
   iconChoice.addEventListener('change',()=>{changeDraft();updateIconPreview();});
@@ -727,7 +738,7 @@ function searchUrlMatcher(engine) {
   dialog.append(heading, intro, list, removed, error, form, reset);
   container.append(dialog); render();
   return {element:dialog,refresh:render,reset(){clearEdit();removed.open=false;render();},destroy(){
-    disposed=true;changeDraft();++revision;cancelDrag();document.removeEventListener('keydown',onDragKey,true);
+    disposed=true;clearTimeout(urlPreviewTimer);changeDraft();++revision;cancelDrag();document.removeEventListener('keydown',onDragKey,true);
     document.removeEventListener('dragend',cancelDrag);document.removeEventListener('drop',cancelDrag);dialog.remove();
   }};
 }

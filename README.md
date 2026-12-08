@@ -75,14 +75,16 @@ own search settings:
 
 ![Editing the YouTube entry: Engine Name, Search URL with {searchTerms}, the Icon menu set to Automatic (Default), the YouTube icon with Reset to default, and Save engine and Cancel edit buttons.](screenshots/edit-engine.png)
 
-For the icon, keep **Automatic**, pick a built-in symbol (Picture, PDF Document,
-Discussion, Map, Book or Search), or choose **Image From a Web Address** and paste the
-address of an HTTPS image. Choose **Load preview**, then **Save engine**. The image is
+For the icon, keep **Automatic** (the website's own icon, which the preview updates as
+you type the address), pick a built-in symbol (Picture, PDF Document, Discussion, Map,
+Book or Search), or choose **Image From a Web Address** and paste the address of an
+HTTPS image. The preview is drawn at the selector's size. Choose **Load preview**, then **Save engine**. The image is
 downloaded once, made small and saved with your settings, so it works offline.
 
 ## Settings
 
-Every setting applies at once. The last four show only while the selector is on.
+Every setting applies at once. Size, colours, dragging and the click setting show only
+while the selector is on; the engine list is always there.
 
 | Setting | What it does | Default |
 | --- | --- | --- |

@@ -11,7 +11,8 @@ Needs Python with numpy. Run (WSL):
     ZENSHOT_TOOLS=<Zen-Mods>/development/tools \
         python3 tools/readme_screenshots.py [shot ...] [--full]
 
-With no shot names it captures all of them. --full also saves each uncropped
+With no shot names it captures all of them. "editor" is a check, not a picture: it
+prints PASS or FAIL for the engine editor's icon preview. --full also saves each uncropped
 screen to .backup-scratch/shots/. ZENSHOT_DISPLAY picks the private screen
 (default 127.0.0.1:95).
 """
@@ -258,7 +259,48 @@ def side_by_side(paths, out, gap=24):
     print(f'{out.name} {canvas.shape[1]}x{h}', flush=True)
 
 
-SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings}
+# The engine editor's icon preview: its size against the real selector's engine icon
+# for each Selector Size, and the Automatic icon following a typed address. Prints
+# PASS or FAIL. Not run by default (no picture).
+EDITOR_CHECK = r'''
+  const P = Services.prefs, doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = doc.defaultView, out = [];
+  const d = [...doc.querySelectorAll('.sineItem dialog')].find(d => d.open);
+  const row = [...d.querySelectorAll('.ses-manager-row')].find(r => r.textContent.includes('YouTube'));
+  [...row.querySelectorAll('button')].find(b => b.textContent === 'Edit').click(); await sleep(800);
+  const preview = d.querySelector('.ses-icon-preview'), url = d.querySelector('[name="ses-url"]');
+  const page = gBrowser.tabs.find(t => t.linkedBrowser?.currentURI?.spec.includes('/search?q='));
+  for (const size of ['small', 'normal', 'large']) {
+    P.setStringPref('extension.search-engine-select.size', size);
+    gBrowser.selectedTab = page; await sleep(900);
+    const icon = [...document.querySelectorAll('#search-engine-switcher-container img')].find(i => i.getBoundingClientRect().width);
+    const real = icon ? Math.round(icon.getBoundingClientRect().width * 10) / 10 : null;
+    gBrowser.selectedTab = window.__sesShotTab; await sleep(700);
+    const drawn = Math.round(preview.getBoundingClientRect().width * 10) / 10;
+    out.push([`${size}: preview ${drawn}px, selector icon ${real}px`, real !== null && Math.abs(real - drawn) < 0.6]);
+  }
+  P.setStringPref('extension.search-engine-select.size', 'normal');
+  const before = preview.getAttribute('src'), original = url.value;
+  const type = async value => { url.focus(); url.value = value; url.dispatchEvent(new cw.Event('input', {bubbles: true})); await sleep(900); return preview.getAttribute('src'); };
+  const half = await type('https://search.exa');
+  out.push(['a half-typed address keeps the current icon', half === before, half]);
+  const typed = await type('https://search.example/?q={searchTerms}');
+  // The first candidate is the typed site's own icon; it may then fall back (no such site).
+  out.push(['the Automatic icon follows the typed address', typed !== before, typed]);
+  const back = await type(original);
+  out.push(['the original address brings the engine icon back', back === before, back]);
+  [...d.querySelectorAll('button')].find(b => b.textContent === 'Cancel edit' && !b.hidden)?.click();
+  return out;'''
+
+
+def editor(s, js, full):
+    js(OPEN_SETTINGS)
+    for label, ok, *rest in js(EDITOR_CHECK):
+        print(('PASS ' if ok else 'FAIL ') + label, *rest, flush=True)
+    js('gBrowser.removeTab(window.__sesShotTab); await sleep(500); return 1;')
+
+
+SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor}
+CHECKS = {'editor'}
 
 
 def main():
@@ -278,7 +320,7 @@ def main():
         time.sleep(2)
         js = lambda body, *a: z.m.chrome(WRAP % body, *a)
         print(js(SETUP, base), flush=True)
-        for name in names or list(SHOTS):
+        for name in names or [n for n in SHOTS if n not in CHECKS]:
             SHOTS[name](s, js, full)
     srv.shutdown()
 

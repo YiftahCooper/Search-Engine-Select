@@ -68,3 +68,25 @@ test('a stale draft is still rejected after a refreshed window changes its own l
   assert.equal(JSON.parse(current).overrides[0].name, 'New Google');
   assert.match(h.document.querySelector('[data-ses-error]').textContent, /another window/);
 });
+
+test('Automatic icon preview follows the search address as it is typed', async t => {
+  const h = await harness({ settings: true }); t.after(() => h.close());
+  const preview = () => h.document.querySelector('.ses-icon-preview');
+  const url = h.document.querySelector('[name="ses-url"]');
+  const type = async value => { url.value = value; url.dispatchEvent(new h.w.Event('input')); await new Promise(r => setTimeout(r, 650)); await settle(); };
+  // Adding an engine: no address yet, then a full one: that site's own icon.
+  await type('https://search.example/?q={searchTerms}');
+  assert.equal(preview().getAttribute('src'), 'https://search.example/favicon.ico');
+  // Editing Google: its own icon until the address changes; a half-typed address keeps it.
+  row(h, 'native:Google').querySelector('[data-ses-action="edit"]').click(); await settle();
+  const google = preview().getAttribute('src');
+  await type('https://duck');
+  assert.equal(preview().getAttribute('src'), google);
+  await type('https://duckduckgo.com/?q={searchTerms}');
+  assert.equal(preview().getAttribute('src'), 'https://duckduckgo.com/favicon.ico');
+  // A chosen built-in icon is not replaced by typing.
+  const choice = h.document.querySelector('[name="ses-icon"]'); choice.value = 'builtin:map'; choice.dispatchEvent(new h.w.Event('change'));
+  const map = preview().getAttribute('src');
+  await type('https://maps.example/?q={searchTerms}');
+  assert.equal(preview().getAttribute('src'), map);
+});
