@@ -25,6 +25,12 @@ When you change the runtime, bump the version in `src/switcher.js` (header),
 
 ## Where settings are stored
 
+Debug logging has no control in the settings window since 1.3.7. Set
+`extension.search-engine-select.debug-mode` to `true` in `about:config` to write debug
+messages to the Browser Console. Sine shows only a setting's `label`; a description goes
+after a `\n` in the label (the `description` field earlier releases used is never shown).
+
+
 Sine writes a setting's default into the user's preferences when its settings page
 lists the mod, but only if that preference does not exist yet. An earlier install that
 never opened the settings has no stored colour either, so Sine alone would move it to

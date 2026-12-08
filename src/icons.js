@@ -1,4 +1,4 @@
-const SES_ICON_NAMES = {picture:'Picture',pdf:'PDF document',discussion:'Discussion',map:'Map',book:'Book',search:'Search'};
+const SES_ICON_NAMES = {picture:'Picture',pdf:'PDF Document',discussion:'Discussion',map:'Map',book:'Book',search:'Search'};
 // Self-contained service marks: no favicon request can turn a default into a
 // generic placeholder. Filtered Google searches carry an explicit visual badge.
 function defaultEngineIcon(id) {

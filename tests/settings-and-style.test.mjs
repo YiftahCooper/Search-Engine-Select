@@ -18,13 +18,21 @@ test('colours: Automatic is offered first and is the default for new installs', 
   assert.equal(theme.options[0].label, 'Automatic');
 });
 
+test('1.3.7: no debug switch in the window, and Sine-only description fields are not used', () => {
+  assert.equal(pref('debug-mode'), undefined);
+  for (const p of prefs) assert.equal(p.description, undefined, `${p.property}: Sine never shows "description"; put it after a line break in the label`);
+  for (const name of ['size', 'theme', 'remember-position', 'open-in-new-tab'])
+    assert.deepEqual(pref(name).conditions, [{ if: { property: 'extension.search-engine-select.enabled', value: true } }], name);
+});
+
 test('dropdowns offer no meaningless "None" choice', () => {
   for (const name of ['size', 'theme']) assert.equal(pref(name).placeholder, false, name);
 });
 
 test('setting labels use Title Case', () => {
   for (const p of prefs) {
-    const words = p.label.split(/[\s-]+/);
+    // A label's first line is its name; Sine shows the rest as its description (sentence case).
+    const words = p.label.split('\n')[0].split(/[\s-]+/).map(w => w.replace(/^\(/, ''));
     words.forEach((w, i) => {
       if (i > 0 && small.has(w.toLowerCase())) assert.equal(w, w.toLowerCase(), `"${w}" in "${p.label}"`);
       else assert.match(w, /^[A-Z]/, `"${w}" in "${p.label}"`);

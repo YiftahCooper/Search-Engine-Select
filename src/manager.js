@@ -6,26 +6,26 @@ function createEngineSettings(container) {
   };
   const dialog = element('section'); dialog.id = 'ses-engine-manager';
   dialog.setAttribute('aria-labelledby', 'ses-manager-heading');
-  const heading = element('h2', 'Search engines'); heading.id = 'ses-manager-heading';
-  const intro = element('p', 'Choose engines for this selector. Drag a handle to reorder, or use Move up / Move down. These choices do not change Zen’s search settings.');
+  const heading = element('h2', 'Search Engines'); heading.id = 'ses-manager-heading';
+  const intro = element('p', 'The engines the selector offers, in this order. Drag a handle or use Move up and Move down to reorder them, and uncheck an engine to hide it. This doesn’t change Zen’s own search settings.');
   const error = element('p'); error.dataset.sesError = ''; error.setAttribute('role', 'alert');
   const list = element('div'); list.className = 'ses-manager-list';
   const removed = element('details'); removed.className = 'ses-removed-engines';
-  const removedSummary = element('summary', 'Removed engines');
+  const removedSummary = element('summary', 'Removed Engines');
   const removedList = element('div'); removed.append(removedSummary, removedList);
   const form = element('form'); form.noValidate = true;
-  const nameLabel = element('label', 'Engine name');
+  const nameLabel = element('label', 'Engine Name');
   const name = element('input'); name.name = 'ses-name'; name.maxLength = 80; nameLabel.append(name);
-  const urlLabel = element('label', 'Search URL — use {searchTerms} for the query');
+  const urlLabel = element('label', 'Search URL ({searchTerms} Marks Your Words)');
   const url = element('input'); url.name = 'ses-url'; url.type = 'url'; url.maxLength = 2048; url.placeholder = 'https://example.com/search?q={searchTerms}'; urlLabel.append(url);
   const add = element('button', 'Add engine'); add.type = 'submit'; add.dataset.sesAction = 'add';
   const cancel = element('button', 'Cancel edit'); cancel.type = 'button'; cancel.hidden = true;
   const iconLabel = element('label','Icon');
   const iconChoice = element('select'); iconChoice.name='ses-icon';iconLabel.append(iconChoice);
-  for (const [value,text] of [['default','Default — automatic'],...Object.entries(SES_ICON_NAMES).map(([id,label])=>[`builtin:${id}`,label]),['url','Custom image URL']]) {
+  for (const [value,text] of [['default','Automatic (Default)'],...Object.entries(SES_ICON_NAMES).map(([id,label])=>[`builtin:${id}`,label]),['url','Image From a Web Address']]) {
     const option=element('option',text);option.value=value;iconChoice.append(option);
   }
-  const imageLabel = element('label','Direct image URL'); imageLabel.hidden=true;
+  const imageLabel = element('label','Image Address'); imageLabel.hidden=true;
   const imageUrl = element('input'); imageUrl.name='ses-icon-url'; imageUrl.type='url';imageUrl.maxLength=2048;
   imageUrl.placeholder='https://example.com/icon.png';imageLabel.append(imageUrl);
   const iconTools = element('div'); iconTools.className='ses-icon-tools';
@@ -34,7 +34,7 @@ function createEngineSettings(container) {
   const resetIcon = element('button','Reset to default'); resetIcon.type='button';resetIcon.dataset.sesAction='reset-icon';
   const iconStatus = element('span');iconStatus.setAttribute('role','status');
   iconTools.append(preview,load,resetIcon,iconStatus);
-  const iconHint = element('p','Custom images are saved locally. Paste a direct HTTPS image link (up to 256 KB).'); iconHint.hidden=true;
+  const iconHint = element('p','Paste the address of an HTTPS image (up to 256 KB), then choose Load preview. The image is saved with your settings, so it also works offline.'); iconHint.hidden=true;
   const formActions = element('div');formActions.className='ses-manager-actions';formActions.append(add,cancel);
   form.append(nameLabel, urlLabel, iconLabel, imageLabel, iconTools, iconHint, formActions);
   const reset = element('button', 'Back up and reset invalid settings'); reset.type = 'button'; reset.hidden = true;
@@ -130,7 +130,7 @@ function createEngineSettings(container) {
     const active = ordered.filter(engine => !settings.removed.includes(engineKey(engine)));
     const hiddenEngines = ordered.filter(engine => settings.removed.includes(engineKey(engine)));
     removed.hidden = !hiddenEngines.length;
-    removedSummary.textContent = `Removed engines (${hiddenEngines.length})`;
+    removedSummary.textContent = `Removed Engines (${hiddenEngines.length})`;
     for (const engine of hiddenEngines) {
       const key = engineKey(engine);
       const row = element('div'); row.className = 'ses-manager-row'; row.dataset.sesEngine = key;
