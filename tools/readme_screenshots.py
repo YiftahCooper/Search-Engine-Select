@@ -100,6 +100,7 @@ SETUP = r'''
 '''
 
 ZEN = []
+BASE = []
 
 
 def pointer(*steps):
@@ -354,7 +355,19 @@ DRAWN = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = 
   const row = doc.getElementById('extension-search-engine-select-size');
   return {rest: all[0], hover: all[1], pages: [sx + pages.left, sy + pages.top, pages.width, pages.height],
           aboveSize: root.nextElementSibling === row};"""
-PREVIEW_CASES = [('auto', False), ('auto', True), ('dark', False), ('light', False), ('amoled', False)]
+# (colour, system dark, Zen's own scheme: 2 follows the system, 0 forces Dark, 1 forces Light)
+PREVIEW_CASES = [('auto', False, 2), ('auto', True, 2), ('auto', False, 0), ('auto', True, 1),
+                 ('dark', False, 2), ('light', False, 2), ('amoled', False, 2)]
+ZEN_SCHEME = {2: '', 0: ', Zen set to Dark', 1: ', Zen set to Light'}
+LONG_NAME = 'Example Search for Very Long Engine Names'
+# The preview's selector against its page strip, as seen (the strip clips).
+BOUNDS = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument;
+  return [...doc.querySelectorAll('#ses-selector-preview .ses-preview-selector')].map(c => {
+    const r = c.getBoundingClientRect(), p = c.parentNode.getBoundingClientRect();
+    return {inside: r.left >= p.left - 0.5 && r.right <= p.right + 0.5 && r.top >= p.top - 0.5 && r.bottom <= p.bottom + 0.5,
+            selector: [r.left, r.right, r.top, r.bottom].map(Math.round), page: [p.left, p.right, p.top, p.bottom].map(Math.round),
+            name: c.querySelector('span').textContent};
+  });"""
 COLOUR_NAMES = {'auto': 'Automatic', 'dark': 'Dark', 'light': 'Light', 'amoled': 'AMOLED (Pure Black)'}
 
 
@@ -366,10 +379,11 @@ def preview(s, js, full):
     page = "window.__sesPage = window.__sesPage || gBrowser.tabs.find(t => t.linkedBrowser?.currentURI?.spec.includes('/search?q='));"
     out_dir = os.environ.get('SES_COMPARE_OUT')
     results = []
-    for theme, dark in PREVIEW_CASES:
+    for theme, dark, zen in PREVIEW_CASES:
         js(f"""const P = Services.prefs;
                for (const k of ['browser.theme.toolbar-theme', 'browser.theme.content-theme']) P.setIntPref(k, {2 if dark else 1});
                P.setIntPref('ui.systemUsesDarkTheme', {1 if dark else 0});
+               P.setIntPref('zen.view.window.scheme', {zen});
                P.setStringPref('extension.search-engine-select.theme', '{theme}'); await sleep(800); return 1;""")
         rows = []
         for size in ['small', 'normal', 'large']:
@@ -380,7 +394,7 @@ def preview(s, js, full):
             rest = js(REAL)
             x, y = rest['at'][0] + rest['at'][2] / 2, rest['at'][1] + rest['at'][3] / 2
             crop = (1280 - 250, y - 42, 250, 84)
-            tag = f"{theme}-{'dark' if dark else 'light'}-{size}"
+            tag = f"{theme}-{'dark' if dark else 'light'}{'' if zen == 2 else '-zen-' + ('dark' if zen == 0 else 'light')}-{size}"
             s.grab(SCRATCH / f'real-rest-{tag}.png', crop=crop)
             pointer(move(x, y))
             js('await sleep(900); return 1;')
@@ -395,13 +409,42 @@ def preview(s, js, full):
             for state, real in (('at rest', rest), ('pointed at', hover)):
                 got = drawn and drawn['rest' if state == 'at rest' else 'hover']
                 ok = bool(got) and all(got[k] == real[k] for k in ('size', 'icon', 'colours', 'name')) and drawn['aboveSize']
-                print(('PASS ' if ok else 'FAIL ') + f"{COLOUR_NAMES[theme]} in {'dark' if dark else 'light'} Zen, {size}, {state}:",
+                print(('PASS ' if ok else 'FAIL ') + f"{COLOUR_NAMES[theme]} in {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}, {size}, {state}:",
                       'real', {k: real[k] for k in ('size', 'icon', 'colours')}, 'preview', got and {k: got[k] for k in ('size', 'icon', 'colours')},
                       flush=True)
             rows.append((size, tag))
         if out_dir:
-            compose(rows, Path(out_dir) / f"ses-preview-vs-real-{theme}-{'dark' if dark else 'light'}-zen.png",
-                    f"Selector Colours: {COLOUR_NAMES[theme]}, {'dark' if dark else 'light'} Zen")
+            name = f"{theme}-{'dark' if dark else 'light'}-zen" if zen == 2 else f"{theme}-{'dark' if dark else 'light'}-system-zen-set-{'dark' if zen == 0 else 'light'}"
+            compose(rows, Path(out_dir) / f"ses-preview-vs-real-{name}.png",
+                    f"Selector Colours: {COLOUR_NAMES[theme]}, {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}")
+    # Zen's own scheme changed while the settings are open: the preview follows.
+    live = js("""const P = Services.prefs, doc = window.__sesShotTab.linkedBrowser.contentDocument;
+      gBrowser.selectedTab = window.__sesShotTab; P.setStringPref('extension.search-engine-select.theme', 'auto');
+      P.setIntPref('ui.systemUsesDarkTheme', 0); P.setIntPref('zen.view.window.scheme', 2); await sleep(800);
+      const bg = () => doc.defaultView.getComputedStyle(doc.querySelector('.ses-preview-selector')).backgroundColor;
+      const out = [bg()]; P.setIntPref('zen.view.window.scheme', 0); await sleep(800); out.push(bg());
+      P.setIntPref('zen.view.window.scheme', 1); await sleep(800); out.push(bg());
+      P.setIntPref('zen.view.window.scheme', 2); await sleep(800); return out;""")
+    print(('PASS ' if live[0] == live[2] != live[1] else 'FAIL ') + "the open preview follows Zen's Light/Dark setting as it changes", live, flush=True)
+    # A long engine name at Large, pointed at, fits its strip, with the sidebar on either side.
+    js(f"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
+      if (!(await ss.getVisibleEngines()).some(e => e.name === '{LONG_NAME}'))
+        await ss.addUserEngine({{name: '{LONG_NAME}', url: arguments[0] + '/search?long=1&q={{searchTerms}}', alias: ''}});
+      await ss.setDefault((await ss.getVisibleEngines()).find(e => e.name === '{LONG_NAME}'), ss.CHANGE_REASON?.UNKNOWN ?? 0);
+      Services.prefs.setStringPref('extension.search-engine-select.size', 'large');
+      gBrowser.selectedTab = window.__sesShotTab; await sleep(1500); return 1;""", BASE[0])
+    for side in (False, True):
+        js(f"Services.prefs.setBoolPref('zen.tabs.vertical.right-side', {'true' if side else 'false'}); await sleep(1200); return 1;")
+        got = js(BOUNDS)
+        ok = all(g['inside'] for g in got) and got[1]['name'] == LONG_NAME
+        print(('PASS ' if ok else 'FAIL ') + f"long name at Large fits its strip, sidebar on the {'right' if side else 'left'}:", got, flush=True)
+        if out_dir:
+            x, y, w, h = js(DRAWN)['pages']
+            s.grab(Path(out_dir) / f"ses-preview-long-name-large-sidebar-{'right' if side else 'left'}.png", crop=(x, y, w, h))
+    js("""Services.prefs.setBoolPref('zen.tabs.vertical.right-side', false);
+      const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
+      await ss.setDefault((await ss.getVisibleEngines()).find(e => e.name === 'Example Search'), ss.CHANGE_REASON?.UNKNOWN ?? 0);
+      Services.prefs.setStringPref('extension.search-engine-select.size', 'normal'); await sleep(800); return 1;""")
     # Off, the preview hides with the rows it belongs to.
     js("Services.prefs.setBoolPref('extension.search-engine-select.enabled', false); gBrowser.selectedTab = window.__sesShotTab; await sleep(600); return 1;")
     hidden = js(DRAWN) is None
@@ -419,6 +462,7 @@ def preview(s, js, full):
     print(('PASS ' if counts == [1, 0, 1] else 'FAIL ') + 'loaded twice: one preview; unloaded: none; loaded again: one', counts, flush=True)
     js("""const P = Services.prefs; P.setIntPref('ui.systemUsesDarkTheme', 0);
           for (const k of ['browser.theme.toolbar-theme', 'browser.theme.content-theme']) P.setIntPref(k, 1);
+          P.setIntPref('zen.view.window.scheme', 2);
           P.setStringPref('extension.search-engine-select.theme', 'auto'); P.setStringPref('extension.search-engine-select.size', 'normal');
           gBrowser.removeTab(window.__sesShotTab); await sleep(500); return 1;""")
 
@@ -458,6 +502,7 @@ def main():
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{srv.server_address[1]}'
+    BASE[:] = [base]
     OUT.mkdir(exist_ok=True)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     display = os.environ.get('ZENSHOT_DISPLAY', '127.0.0.1:95')

@@ -1,6 +1,6 @@
 // Mount dynamic engine controls in Sine's existing Configure dialog.
 function mountSineSettings() {
-  let controls, container, dialog, configureButton, preview, disposed = false;
+  let controls, container, dialog, configureButton, preview, dialogObserver, disposed = false;
   // Sine checks a row's condition before the row is on the page, so on opening it
   // shows these rows even when the selector is off. Apply the condition here too
   // (Sine's own observer does the same after a change).
@@ -12,13 +12,12 @@ function mountSineSettings() {
     for (const id of DEPENDENT) { const row = container?.querySelector(id); if (row) row.style.display = on ? 'flex' : 'none'; }
     // The live preview sits just above Selector Size and shows with it.
     const size = container?.querySelector(SIZE_ROW);
-    if (preview && size && preview.element.nextElementSibling !== size) {
-      // Icons load only into an image on the page, so draw the engine once placed.
-      const placed = preview.element.isConnected;
-      size.before(preview.element);
-      if (!placed) preview.refresh();
+    if (preview && size && preview.element.nextElementSibling !== size) size.before(preview.element);
+    if (preview) {
+      preview.element.hidden = !on;
+      // Its engine icon loads only while it can be seen: settings open, selector on.
+      preview.setActive(on && !!dialog?.open && preview.element.isConnected);
     }
-    if (preview) preview.element.hidden = !on;
   }
   const enabledObserver = {observe: syncRows};
   const style = document.createElementNS('http://www.w3.org/1999/xhtml', 'link');
@@ -27,9 +26,10 @@ function mountSineSettings() {
   const reset = () => controls?.reset();
   function unmount() {
     dialog?.removeEventListener('close', reset);
+    dialogObserver?.disconnect();
     configureButton?.removeEventListener('click', reset);
     controls?.destroy(); preview?.destroy();
-    controls = preview = container = dialog = configureButton = null;
+    controls = preview = container = dialog = configureButton = dialogObserver = null;
   }
   function mount() {
     if (disposed) return;
@@ -44,6 +44,7 @@ function mountSineSettings() {
     container = next; controls = createEngineSettings(container);
     try { preview = createSelectorPreview(); } catch { preview = null; }
     dialog = container.closest('dialog'); dialog?.addEventListener('close', reset);
+    if (dialog) { dialogObserver = new MutationObserver(syncRows); dialogObserver.observe(dialog, {attributes: true, attributeFilter: ['open']}); }
     configureButton = container.closest('[mod-id]')?.querySelector('.sineItemConfigureButton');
     configureButton?.addEventListener('click', reset);
     syncRows();

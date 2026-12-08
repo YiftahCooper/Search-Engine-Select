@@ -49,8 +49,9 @@ stays at that height, also after a restart; off, a drag lasts until Zen restarts
 - **Dark**, **Light** or **AMOLED (Pure Black)**: always that look.
 
 Above **Selector Size**, the settings show the selector at its real size, at rest and as
-when you point at it, with your default engine. It changes as soon as you pick another
-size or colour, so you can try them without opening a search page.
+when you point at it, with your default engine (or the first engine in your list, if
+you hid the default from the selector). It changes as soon as you pick another size or
+colour, so you can try them without opening a search page.
 
 If you used the mod before version 1.3.6, your colours stayed as they were (Dark unless
 you had changed them). Choose Automatic to switch.
@@ -116,9 +117,10 @@ addresses. Your search words go only to the engine you click.
   address you see after a search as your own engine, with your words replaced by
   `{searchTerms}`.
 - Google Maps changes its address as you move the map, and the button may disappear.
-- In the settings preview, an engine whose website has a plain `http://` address shows a
-  plain magnifier instead of its icon: the settings page loads only secure images. The
-  selector on a search page shows the real icon.
+- The settings page loads only secure images, so in the settings preview an engine icon
+  that comes from a plain `http://` address is skipped: the preview tries the next icon
+  source and may show a plain magnifier, where the selector on a search page can show
+  the icon.
 - "Saved engine settings are invalid": the stored list is damaged. The settings show a
   button that backs it up and starts a fresh list.
 - Two buttons, or the old one still there: this fork and the original are both

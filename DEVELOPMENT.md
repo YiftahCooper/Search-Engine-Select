@@ -89,8 +89,10 @@ Combined engine settings are limited to 512 KiB.
   reserved names and IP addresses are excluded; no DNS lookup), then a local search icon.
 - Custom and edited engines try their own site's `/favicon.ico`, then the local icon.
   There is no discovery of HTML icon links.
-- The settings preview shows one engine's icon (your default engine) by the same rules,
-  so opening the settings can make the same single favicon request the selector makes.
+- The settings preview shows one engine's icon (your default engine, or the first in the
+  selector's list) by the same rules, so opening the settings can make the same single
+  favicon request the selector makes. It starts only while the settings dialog is open
+  and the selector is on; an unfinished icon is dropped when either changes.
 - Custom image URLs must be direct HTTPS images (PNG, JPEG, WebP, GIF, ICO or SVG, up to
   256 KB and 4096 pixels per side). They are downloaded without credentials or referrer,
   redirects are rejected, there is an eight-second timeout, and the result is stored as a
@@ -121,15 +123,21 @@ The runtime file name introduced in 1.2.1 must stay unchanged.
 
 ## Verification history
 
-- 1.3.8 (December 2026): 115 unit tests. In a disposable Zen 1.25.1b (Linux, Sine
+- 1.3.8 (December 2026): 116 unit tests. In a disposable Zen 1.25.1b (Linux, Sine
   fixture), `readme_screenshots.py preview` passed for Small, Normal and Large with
-  Automatic (light and dark Zen), Dark, Light and AMOLED: the preview matched the real
-  selector in size at rest and pointed at, icon size and colours. The settings page
+  Automatic (light and dark system, and Zen's own setting forced to Dark on a light
+  system and to Light on a dark one), Dark, Light and AMOLED: the preview matched the
+  real selector in size at rest and pointed at, icon size and colours. The open preview
+  followed Zen's Light/Dark setting as it changed. A long engine name at Large, pointed
+  at, stayed inside its strip with the sidebar on either side. The settings page
   (about:preferences) gives buttons a minimum width, a minimum height and a bold 15px
-  font; the preview resets those, otherwise it was twice as wide at rest. Its image rule
-  allows `https:`, `data:`, `blob:` and built-in icons but not `http:`, so a plain-http
-  engine site's favicon falls back to the local icon in the preview (the local test
-  engine shows this).
+  font; the preview resets those, otherwise it was twice as wide at rest. Automatic
+  reads the browser window root's `color-scheme` (Zen writes a fixed one for its own
+  Light or Dark setting, `zen.view.window.scheme`) and falls back to the window's
+  `prefers-color-scheme`, which alone misses Zen's setting. The settings page's image
+  rule allows `https:`, `data:`, `blob:` and built-in icons but not `http:`, so an icon
+  address on plain http falls back to the next source in the preview (the local test
+  engine's `/favicon.ico` shows this).
 
 - 1.3.6 (December 2026): checked in a disposable Zen 1.25.1b (Linux, Sine fixture):
   Automatic colours in light, dark and system-following Zen and in a private window

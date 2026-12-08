@@ -80,3 +80,24 @@ test('the selector preview sits above Selector Size, follows the selector being 
   h.evaluate();await tick();await tick();assert.equal(preview().length,1);
   h.unload();assert.equal(preview().length,0);assert.equal(h.observerCount(),0);
 });
+
+test('the selector preview loads no engine icon while the settings are closed or the selector is off',async t=>{
+  const h=await harness({settings:true,prefs:{[enabled]:false}});t.after(()=>h.close());
+  const content=h.document.querySelector('.sineItemPreferenceDialogContent');
+  for(const id of ['enabled','size'].map(n=>'extension-search-engine-select-'+n)){const row=h.document.createElement('hbox');row.id=id;content.append(row);}
+  await tick();await tick();
+  const sources=()=>[...h.document.querySelectorAll('#ses-selector-preview img')].map(img=>img.getAttribute('src'));
+  const dialog=h.document.querySelector('dialog');
+  assert.deepEqual(sources(),[null,null]);
+  h.put(enabled,true);await tick();await tick();assert.deepEqual(sources(),[null,null]);
+  h.put(enabled,false);await tick();dialog.showModal();await tick();await tick();assert.deepEqual(sources(),[null,null]);
+  h.put(enabled,true);await tick();await tick();
+  const [first,second]=sources();assert.ok(first);assert.equal(second,null);
+  // Closed before the icon finished: the unfinished icon is dropped.
+  dialog.close();await tick();await tick();assert.deepEqual(sources(),[null,null]);
+  // Shown again, the icon loads once, and the second copy takes what the first shows.
+  dialog.showModal();await tick();await tick();
+  const img=h.document.querySelector('#ses-selector-preview img');assert.ok(img.getAttribute('src'));
+  img.dispatchEvent(new h.w.Event('load'));assert.equal(sources()[1],img.src);
+  h.unload();assert.equal(h.observerCount(),0);
+});

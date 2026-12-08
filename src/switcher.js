@@ -3,7 +3,7 @@
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
 // @version         1.3.8
-// @lastUpdated     2026-12-07
+// @lastUpdated     2026-12-09
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
 // ==/UserScript==

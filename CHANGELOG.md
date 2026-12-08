@@ -6,12 +6,15 @@ Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history a
 ## 1.3.8 (9 December 2026)
 
 - The settings show a live preview of the selector above **Selector Size**: at its real
-  size, at rest and as when you point at it, with your default engine. It is drawn by the
-  selector's own style, so it changes at once with **Selector Size** and **Selector
-  Colours** (Automatic follows Zen's light or dark mode). It hides with the other
-  selector settings while the selector is off. Checked against the real selector in a
-  disposable Zen 1.25.1b: the same width, height, icon size and colours for every size
-  and colour, at rest and pointed at.
+  size, at rest and as when you point at it, with your default engine (or the first
+  engine in your list, if you hid the default). It is drawn by the selector's own style,
+  so it changes at once with **Selector Size** and **Selector Colours**. Automatic
+  follows the colours the browser window really uses, including Zen's own Light or Dark
+  setting when it differs from the system's. It hides with the other selector settings
+  while the selector is off, and it loads the engine's icon only while the settings are
+  open and the selector is on. Checked against the real selector in a disposable Zen
+  1.25.1b: the same width, height, icon size and colours for every size and colour, at
+  rest and pointed at, and a long engine name fits at Large.
 
 ## 1.3.7 (8 December 2026)
 
