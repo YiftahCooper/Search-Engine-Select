@@ -289,6 +289,17 @@ EDITOR_CHECK = r'''
   const back = await type(original);
   out.push(['the original address brings the engine icon back', back === before, back]);
   [...d.querySelectorAll('button')].find(b => b.textContent === 'Cancel edit' && !b.hidden)?.click();
+  // A redraw still pending when the edit ends must not run: type, end the edit at
+  // once, then put an address in the box without typing (a surviving timer would
+  // draw that address's icon).
+  [...row.querySelectorAll('button')].find(b => b.textContent === 'Edit').click(); await sleep(800);
+  url.focus(); url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new cw.Event('input', {bubbles: true}));
+  [...d.querySelectorAll('button')].find(b => b.textContent === 'Cancel edit' && !b.hidden)?.click();
+  const ended = preview.getAttribute('src');
+  url.value = 'https://late.example/?q={searchTerms}'; await sleep(900);
+  const late = preview.getAttribute('src');
+  out.push(['a redraw pending when the edit ends does not run', late === ended && !/unsaved|late\.example/.test(late || ''), late]);
+  url.value = '';
   return out;'''
 
 

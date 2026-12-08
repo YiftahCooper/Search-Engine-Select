@@ -43,6 +43,7 @@ function createEngineSettings(container) {
   function cancelPreview() { previewController?.abort();previewController=null;add.disabled=saving || !!rendered?.error; }
   function changeDraft() { ++draftRevision;cancelPreview(); }
   function updateIconPreview() {
+    cancelUrlPreview();
     const custom = iconChoice.value === 'url';
     imageLabel.hidden=load.hidden=iconHint.hidden=!custom;
     load.textContent=iconDraft?.kind==='url' && iconDraft.url===imageUrl.value.trim()?'Refresh icon':'Load preview';
@@ -67,11 +68,18 @@ function createEngineSettings(container) {
     catch { return saved; }
   }
   // Typing an address redraws the Automatic icon once typing pauses, so partial
-  // addresses send no icon requests.
-  let urlPreviewTimer = 0;
+  // addresses send no icon requests. Any other redraw (a new edit, Cancel edit,
+  // closing or resetting the window) cancels a pending one, and the generation
+  // check stops a timer that fires anyway from drawing a draft that is gone.
+  let urlPreviewTimer = 0, urlPreviewGeneration = 0;
+  function cancelUrlPreview() { clearTimeout(urlPreviewTimer); urlPreviewTimer = 0; ++urlPreviewGeneration; }
   url.addEventListener('input',()=>{
-    clearTimeout(urlPreviewTimer);
-    if (iconChoice.value === 'default') urlPreviewTimer = setTimeout(()=>{ if(!disposed && dialog.isConnected && iconChoice.value==='default') updateIconPreview(); },500);
+    cancelUrlPreview();
+    if (iconChoice.value !== 'default') return;
+    const generation = urlPreviewGeneration;
+    urlPreviewTimer = setTimeout(()=>{
+      if (!disposed && generation === urlPreviewGeneration && dialog.isConnected && iconChoice.value === 'default') updateIconPreview();
+    },500);
   });
   let editingNative;
   function resetIconDraft() { changeDraft();iconDraft=undefined;imageUrl.value='';iconChoice.value='default';updateIconPreview(); }
@@ -285,7 +293,7 @@ function createEngineSettings(container) {
   dialog.append(heading, intro, list, removed, error, form, reset);
   container.append(dialog); render();
   return {element:dialog,refresh:render,reset(){clearEdit();removed.open=false;render();},destroy(){
-    disposed=true;clearTimeout(urlPreviewTimer);changeDraft();++revision;cancelDrag();document.removeEventListener('keydown',onDragKey,true);
+    disposed=true;cancelUrlPreview();changeDraft();++revision;cancelDrag();document.removeEventListener('keydown',onDragKey,true);
     document.removeEventListener('dragend',cancelDrag);document.removeEventListener('drop',cancelDrag);dialog.remove();
   }};
 }

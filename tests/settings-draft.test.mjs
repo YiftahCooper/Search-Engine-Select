@@ -90,3 +90,28 @@ test('Automatic icon preview follows the search address as it is typed', async t
   await type('https://maps.example/?q={searchTerms}');
   assert.equal(preview().getAttribute('src'), map);
 });
+
+test('a pending Automatic icon redraw is dropped when the edit ends', async t => {
+  const h = await harness({ settings: true }); t.after(() => h.close());
+  const preview = () => h.document.querySelector('.ses-icon-preview');
+  const url = h.document.querySelector('[name="ses-url"]');
+  const wait = async () => { await new Promise(r => setTimeout(r, 650)); await settle(); };
+  // Each way the draft ends: the dialog closes, Cancel edit, the window is reset.
+  const ends = [
+    () => h.document.querySelector('dialog').close(),
+    () => { const c = [...h.document.querySelectorAll('button')].find(b => b.textContent === 'Cancel edit'); c.click(); },
+    () => h.document.querySelector('.sineItemConfigureButton').click(),
+  ];
+  for (const end of ends) {
+    row(h, 'native:Google').querySelector('[data-ses-action="edit"]').click(); await settle();
+    url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new h.w.Event('input'));
+    end(); await settle();
+    const after = preview().getAttribute('src');
+    // If a timer survived it would draw what the box holds when it fires.
+    url.value = 'https://late.example/?q={searchTerms}';
+    await wait();
+    assert.equal(preview().getAttribute('src'), after, end.toString());
+    assert.ok(!/unsaved\.example|late\.example/.test(preview().getAttribute('src') || ''), end.toString());
+    url.value = '';
+  }
+});
