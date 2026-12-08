@@ -3,6 +3,28 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.7 (8 December 2026)
+
+A review of the settings window and README.
+- Each setting now shows a short description under its name. Earlier versions had
+  descriptions that Sine never displayed.
+- Size, colours, dragging and the Ctrl-click/middle-click setting hide while the selector
+  is turned off, since they do nothing then. They are also hidden when the settings open
+  with the selector off: Sine checks such conditions before it puts the rows on the page,
+  so the mod's settings script applies them too.
+- Plainer names: **Show the Selector on Search Pages**, **Remember Where I Drag It**,
+  **Ctrl-Click or Middle-Click Searches in a New Tab**, **AMOLED (Pure Black)**, and in the
+  engine list **Search Engines**, **Engine Name**, **Removed Engines**, **Automatic
+  (Default)** and **Image From a Web Address** for icons.
+- **Write Debug Messages to the Browser Console** left the settings window. It still works
+  from `about:config` (`extension.search-engine-select.debug-mode`) for anyone reporting
+  a problem.
+- In the engine editor, the **Automatic** icon preview follows the Search URL as you type
+  it (once typing pauses; a half-typed address keeps the engine's current icon), and the
+  preview is drawn at the selector's own size, so **Small** and **Large** show smaller and
+  larger.
+- README rewritten: features first, each setting explained where it applies.
+
 ## 1.3.6 (7 December 2026)
 
 - New colour choice **Automatic**: the selector is light when Zen is light and dark when

@@ -3,7 +3,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.6
+// @version         1.3.7
 // @lastUpdated     2026-12-07
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -212,7 +212,7 @@ const SES_PRESETS = [
 ];
 function presetForEngine(id) { return SES_PRESETS.find(preset => `custom-preset-${preset.id}` === id); }
 
-  const SES_ICON_NAMES = {picture:'Picture',pdf:'PDF document',discussion:'Discussion',map:'Map',book:'Book',search:'Search'};
+  const SES_ICON_NAMES = {picture:'Picture',pdf:'PDF Document',discussion:'Discussion',map:'Map',book:'Book',search:'Search'};
 // Self-contained service marks: no favicon request can turn a default into a
 // generic placeholder. Filtered Google searches carry an explicit visual badge.
 function defaultEngineIcon(id) {
@@ -459,26 +459,26 @@ function searchUrlMatcher(engine) {
   };
   const dialog = element('section'); dialog.id = 'ses-engine-manager';
   dialog.setAttribute('aria-labelledby', 'ses-manager-heading');
-  const heading = element('h2', 'Search engines'); heading.id = 'ses-manager-heading';
-  const intro = element('p', 'Choose engines for this selector. Drag a handle to reorder, or use Move up / Move down. These choices do not change Zen’s search settings.');
+  const heading = element('h2', 'Search Engines'); heading.id = 'ses-manager-heading';
+  const intro = element('p', 'The engines the selector offers, in this order. Drag a handle or use Move up and Move down to reorder them, and uncheck an engine to hide it. This doesn’t change Zen’s own search settings.');
   const error = element('p'); error.dataset.sesError = ''; error.setAttribute('role', 'alert');
   const list = element('div'); list.className = 'ses-manager-list';
   const removed = element('details'); removed.className = 'ses-removed-engines';
-  const removedSummary = element('summary', 'Removed engines');
+  const removedSummary = element('summary', 'Removed Engines');
   const removedList = element('div'); removed.append(removedSummary, removedList);
   const form = element('form'); form.noValidate = true;
-  const nameLabel = element('label', 'Engine name');
+  const nameLabel = element('label', 'Engine Name');
   const name = element('input'); name.name = 'ses-name'; name.maxLength = 80; nameLabel.append(name);
-  const urlLabel = element('label', 'Search URL — use {searchTerms} for the query');
+  const urlLabel = element('label', 'Search URL ({searchTerms} Marks Your Words)');
   const url = element('input'); url.name = 'ses-url'; url.type = 'url'; url.maxLength = 2048; url.placeholder = 'https://example.com/search?q={searchTerms}'; urlLabel.append(url);
   const add = element('button', 'Add engine'); add.type = 'submit'; add.dataset.sesAction = 'add';
   const cancel = element('button', 'Cancel edit'); cancel.type = 'button'; cancel.hidden = true;
   const iconLabel = element('label','Icon');
   const iconChoice = element('select'); iconChoice.name='ses-icon';iconLabel.append(iconChoice);
-  for (const [value,text] of [['default','Default — automatic'],...Object.entries(SES_ICON_NAMES).map(([id,label])=>[`builtin:${id}`,label]),['url','Custom image URL']]) {
+  for (const [value,text] of [['default','Automatic (Default)'],...Object.entries(SES_ICON_NAMES).map(([id,label])=>[`builtin:${id}`,label]),['url','Image From a Web Address']]) {
     const option=element('option',text);option.value=value;iconChoice.append(option);
   }
-  const imageLabel = element('label','Direct image URL'); imageLabel.hidden=true;
+  const imageLabel = element('label','Image Address'); imageLabel.hidden=true;
   const imageUrl = element('input'); imageUrl.name='ses-icon-url'; imageUrl.type='url';imageUrl.maxLength=2048;
   imageUrl.placeholder='https://example.com/icon.png';imageLabel.append(imageUrl);
   const iconTools = element('div'); iconTools.className='ses-icon-tools';
@@ -487,7 +487,7 @@ function searchUrlMatcher(engine) {
   const resetIcon = element('button','Reset to default'); resetIcon.type='button';resetIcon.dataset.sesAction='reset-icon';
   const iconStatus = element('span');iconStatus.setAttribute('role','status');
   iconTools.append(preview,load,resetIcon,iconStatus);
-  const iconHint = element('p','Custom images are saved locally. Paste a direct HTTPS image link (up to 256 KB).'); iconHint.hidden=true;
+  const iconHint = element('p','Paste the address of an HTTPS image (up to 256 KB), then choose Load preview. The image is saved with your settings, so it also works offline.'); iconHint.hidden=true;
   const formActions = element('div');formActions.className='ses-manager-actions';formActions.append(add,cancel);
   form.append(nameLabel, urlLabel, iconLabel, imageLabel, iconTools, iconHint, formActions);
   const reset = element('button', 'Back up and reset invalid settings'); reset.type = 'button'; reset.hidden = true;
@@ -496,6 +496,7 @@ function searchUrlMatcher(engine) {
   function cancelPreview() { previewController?.abort();previewController=null;add.disabled=saving || !!rendered?.error; }
   function changeDraft() { ++draftRevision;cancelPreview(); }
   function updateIconPreview() {
+    cancelUrlPreview();
     const custom = iconChoice.value === 'url';
     imageLabel.hidden=load.hidden=iconHint.hidden=!custom;
     load.textContent=iconDraft?.kind==='url' && iconDraft.url===imageUrl.value.trim()?'Refresh icon':'Load preview';
@@ -506,15 +507,38 @@ function searchUrlMatcher(engine) {
     if (iconChoice.value.startsWith('builtin:')) preview.src=builtinIcon(iconChoice.value.slice(8));
     else if(custom && iconDraft?.url===imageUrl.value.trim()) preview.src=iconDraft.data;
     else if(custom) { preview.hidden=true;preview.removeAttribute('src'); }
-    else {
-      const item = rendered && [...rendered.settings.custom,...rendered.settings.overrides].find(item=>item.id===editing);
-      if(item) setSearchEngineIcon(preview,configuredEngine({...item,icon:undefined}));
-      else {
-        const original = presetForEngine(editing);
-        setSearchEngineIcon(preview,original ? configuredEngine({...original,id:editing}) : editingNative);
-      }
-    }
+    else setSearchEngineIcon(preview,automaticEngine());
   }
+  // Automatic: the icon the engine gets when saved with the address now in the
+  // Search URL box. An address that isn't valid yet keeps the saved engine's icon.
+  function automaticEngine() {
+    const item = rendered && [...rendered.settings.custom,...rendered.settings.overrides].find(item=>item.id===editing);
+    const original = presetForEngine(editing);
+    const saved = item ? configuredEngine({...item,icon:undefined}) : original ? configuredEngine({...original,id:editing}) : editingNative;
+    const draft = url.value.trim(), savedUrl = item?.url ?? original?.url ?? (editingNative ? engineTemplate(editingNative) : undefined);
+    if (draft === savedUrl) return saved;
+    try { return configuredEngine({...validateCustomEngine({id:editing || 'custom-draft',name:name.value.trim() || 'Engine',url:draft}),icon:undefined}); }
+    catch { return saved; }
+  }
+  // Typing an address redraws the Automatic icon once typing pauses, so partial
+  // addresses send no icon requests. Any other redraw (a new edit, Cancel edit,
+  // closing the window, either reset) cancels a pending one. The redraw itself
+  // also does nothing unless it is still the latest, the same edit is still open
+  // and Sine's dialog is still open: the timer can fire after the dialog has
+  // closed but before its close handler runs.
+  let urlPreviewTimer = 0, urlPreviewGeneration = 0;
+  function cancelUrlPreview() { clearTimeout(urlPreviewTimer); urlPreviewTimer = 0; ++urlPreviewGeneration; }
+  url.addEventListener('input',()=>{
+    cancelUrlPreview();
+    if (iconChoice.value !== 'default') return;
+    const generation = urlPreviewGeneration, edit = editing;
+    urlPreviewTimer = setTimeout(()=>{
+      const host = dialog.closest('dialog');
+      if (disposed || generation !== urlPreviewGeneration || edit !== editing || !dialog.isConnected
+        || (host && !host.open) || iconChoice.value !== 'default') return;
+      updateIconPreview();
+    },500);
+  });
   let editingNative;
   function resetIconDraft() { changeDraft();iconDraft=undefined;imageUrl.value='';iconChoice.value='default';updateIconPreview(); }
   iconChoice.addEventListener('change',()=>{changeDraft();updateIconPreview();});
@@ -583,7 +607,7 @@ function searchUrlMatcher(engine) {
     const active = ordered.filter(engine => !settings.removed.includes(engineKey(engine)));
     const hiddenEngines = ordered.filter(engine => settings.removed.includes(engineKey(engine)));
     removed.hidden = !hiddenEngines.length;
-    removedSummary.textContent = `Removed engines (${hiddenEngines.length})`;
+    removedSummary.textContent = `Removed Engines (${hiddenEngines.length})`;
     for (const engine of hiddenEngines) {
       const key = engineKey(engine);
       const row = element('div'); row.className = 'ses-manager-row'; row.dataset.sesEngine = key;
@@ -721,13 +745,14 @@ function searchUrlMatcher(engine) {
     try {
       if (Services.prefs.getStringPref(ENGINE_SETTINGS_PREF, '') !== rendered.raw) throw new Error('Settings changed in another window. Close and reopen Configure.');
       Services.prefs.setStringPref(`${ENGINE_SETTINGS_PREF}-backup`, rendered.raw);
-      saveEngineSettings(emptyEngineSettings(), rendered.raw); render();
+      // The settings an edit came from are gone: end it, with its pending icon redraw.
+      saveEngineSettings(emptyEngineSettings(), rendered.raw); clearEdit(); render();
     } catch (problem) { error.textContent = problem.message; }
   });
   dialog.append(heading, intro, list, removed, error, form, reset);
   container.append(dialog); render();
   return {element:dialog,refresh:render,reset(){clearEdit();removed.open=false;render();},destroy(){
-    disposed=true;changeDraft();++revision;cancelDrag();document.removeEventListener('keydown',onDragKey,true);
+    disposed=true;cancelUrlPreview();changeDraft();++revision;cancelDrag();document.removeEventListener('keydown',onDragKey,true);
     document.removeEventListener('dragend',cancelDrag);document.removeEventListener('drop',cancelDrag);dialog.remove();
   }};
 }
@@ -735,6 +760,16 @@ function searchUrlMatcher(engine) {
   // Mount dynamic engine controls in Sine's existing Configure dialog.
 function mountSineSettings() {
   let controls, container, dialog, configureButton, disposed = false;
+  // Sine checks a row's condition before the row is on the page, so on opening it
+  // shows these rows even when the selector is off. Apply the condition here too
+  // (Sine's own observer does the same after a change).
+  const ENABLED = 'extension.search-engine-select.enabled';
+  const DEPENDENT = ['size', 'theme', 'remember-position', 'open-in-new-tab'].map(n => '#extension-search-engine-select-' + n);
+  function syncRows() {
+    const on = Services.prefs.getBoolPref(ENABLED, false);
+    for (const id of DEPENDENT) { const row = container?.querySelector(id); if (row) row.style.display = on ? 'flex' : 'none'; }
+  }
+  const enabledObserver = {observe: syncRows};
   const style = document.createElementNS('http://www.w3.org/1999/xhtml', 'link');
   style.rel = 'stylesheet'; style.href = 'chrome://sine/content/search-engine-select/style.css';
   document.documentElement.append(style);
@@ -750,6 +785,7 @@ function mountSineSettings() {
     if (next === container && controls?.element.isConnected) {
       // Sine appends its own preferences asynchronously after building the card.
       if (container.lastElementChild !== controls.element) container.append(controls.element);
+      syncRows();
       return;
     }
     unmount(); if (!next) return;
@@ -757,15 +793,18 @@ function mountSineSettings() {
     dialog = container.closest('dialog'); dialog?.addEventListener('close', reset);
     configureButton = container.closest('[mod-id]')?.querySelector('.sineItemConfigureButton');
     configureButton?.addEventListener('click', reset);
+    syncRows();
   }
   const observer = new MutationObserver(mount);
   observer.observe(document.documentElement, {childList: true, subtree: true});
   const engineObserver = {observe() { controls?.refresh(); }};
   Services.obs.addObserver(engineObserver, 'browser-search-engine-modified');
+  Services.prefs.addObserver(ENABLED, enabledObserver);
   mount();
   return {destroy() {
     if (disposed) return; disposed = true; observer.disconnect();
     Services.obs.removeObserver(engineObserver, 'browser-search-engine-modified');
+    Services.prefs.removeObserver(ENABLED, enabledObserver);
     unmount(); style.remove();
   }};
 }

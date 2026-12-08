@@ -19,11 +19,27 @@ node build.mjs --check # confirm the runtime matches src/
 `tests/README.md` describes the browser qualification and native probes.
 `tools/readme_screenshots.py` regenerates the README pictures in a disposable Zen on a
 private virtual screen (see its docstring); it uses a local fictional search engine.
+`readme_screenshots.py editor` is a check, not a picture: it prints PASS or FAIL for the
+engine editor's icon preview (its size against the selector's icons, and the Automatic
+icon following a typed address, and a redraw still pending when the edit ends
+being dropped, also by Back up and reset invalid settings).
 
 When you change the runtime, bump the version in `src/switcher.js` (header),
 `theme.json` (`version`, `updatedAt`) and `CHANGELOG.md`.
 
 ## Where settings are stored
+
+The four settings that need the selector carry Sine `conditions` on
+`extension.search-engine-select.enabled`. Sine (upstream `main`, December 2026) runs the
+condition check before the row is appended, so on opening every conditional row shows;
+`syncRows()` in `src/sine-settings.js` applies the condition once the rows exist and on
+each change of that pref.
+
+Debug logging has no control in the settings window since 1.3.7. Set
+`extension.search-engine-select.debug-mode` to `true` in `about:config` to write debug
+messages to the Browser Console. Sine shows only a setting's `label`; a description goes
+after a `\n` in the label (the `description` field earlier releases used is never shown).
+
 
 Sine writes a setting's default into the user's preferences when its settings page
 lists the mod, but only if that preference does not exist yet. An earlier install that

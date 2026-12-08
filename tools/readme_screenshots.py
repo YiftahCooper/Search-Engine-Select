@@ -11,7 +11,8 @@ Needs Python with numpy. Run (WSL):
     ZENSHOT_TOOLS=<Zen-Mods>/development/tools \
         python3 tools/readme_screenshots.py [shot ...] [--full]
 
-With no shot names it captures all of them. --full also saves each uncropped
+With no shot names it captures all of them. "editor" is a check, not a picture: it
+prints PASS or FAIL for the engine editor's icon preview. --full also saves each uncropped
 screen to .backup-scratch/shots/. ZENSHOT_DISPLAY picks the private screen
 (default 127.0.0.1:95).
 """
@@ -258,7 +259,77 @@ def side_by_side(paths, out, gap=24):
     print(f'{out.name} {canvas.shape[1]}x{h}', flush=True)
 
 
-SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings}
+# The engine editor's icon preview: its size against the real selector's engine icon
+# for each Selector Size, and the Automatic icon following a typed address. Prints
+# PASS or FAIL. Not run by default (no picture).
+EDITOR_CHECK = r'''
+  const P = Services.prefs, doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = doc.defaultView, out = [];
+  const d = [...doc.querySelectorAll('.sineItem dialog')].find(d => d.open);
+  const row = [...d.querySelectorAll('.ses-manager-row')].find(r => r.textContent.includes('YouTube'));
+  [...row.querySelectorAll('button')].find(b => b.textContent === 'Edit').click(); await sleep(800);
+  const preview = d.querySelector('.ses-icon-preview'), url = d.querySelector('[name="ses-url"]');
+  const page = gBrowser.tabs.find(t => t.linkedBrowser?.currentURI?.spec.includes('/search?q='));
+  for (const size of ['small', 'normal', 'large']) {
+    P.setStringPref('extension.search-engine-select.size', size);
+    gBrowser.selectedTab = page; await sleep(900);
+    const icon = [...document.querySelectorAll('#search-engine-switcher-container img')].find(i => i.getBoundingClientRect().width);
+    const real = icon ? Math.round(icon.getBoundingClientRect().width * 10) / 10 : null;
+    gBrowser.selectedTab = window.__sesShotTab; await sleep(700);
+    const drawn = Math.round(preview.getBoundingClientRect().width * 10) / 10;
+    out.push([`${size}: preview ${drawn}px, selector icon ${real}px`, real !== null && Math.abs(real - drawn) < 0.6]);
+  }
+  P.setStringPref('extension.search-engine-select.size', 'normal');
+  const before = preview.getAttribute('src'), original = url.value;
+  const type = async value => { url.focus(); url.value = value; url.dispatchEvent(new cw.Event('input', {bubbles: true})); await sleep(900); return preview.getAttribute('src'); };
+  const half = await type('https://search.exa');
+  out.push(['a half-typed address keeps the current icon', half === before, half]);
+  const typed = await type('https://search.example/?q={searchTerms}');
+  // The first candidate is the typed site's own icon; it may then fall back (no such site).
+  out.push(['the Automatic icon follows the typed address', typed !== before, typed]);
+  const back = await type(original);
+  out.push(['the original address brings the engine icon back', back === before, back]);
+  [...d.querySelectorAll('button')].find(b => b.textContent === 'Cancel edit' && !b.hidden)?.click();
+  // A redraw still pending when the edit ends must not run: type, end the edit at
+  // once, then put an address in the box without typing (a surviving timer would
+  // draw that address's icon).
+  [...row.querySelectorAll('button')].find(b => b.textContent === 'Edit').click(); await sleep(800);
+  url.focus(); url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new cw.Event('input', {bubbles: true}));
+  [...d.querySelectorAll('button')].find(b => b.textContent === 'Cancel edit' && !b.hidden)?.click();
+  const ended = preview.getAttribute('src');
+  url.value = 'https://late.example/?q={searchTerms}'; await sleep(900);
+  const late = preview.getAttribute('src');
+  out.push(['a redraw pending when the edit ends does not run', late === ended && !/unsaved|late\.example/.test(late || ''), late]);
+  url.value = '';
+  // The same for Back up and reset invalid settings: broken settings, Configure
+  // opened again, an address typed, then the reset at once.
+  const KEY = 'extension.search-engine-select.engines', saved = P.getStringPref(KEY, '');
+  P.setStringPref(KEY, '{broken');
+  d.close(); await sleep(300);
+  d.closest('.sineItem').querySelector('.sineItemConfigureButton').click(); await sleep(1200);
+  const resetButton = [...d.querySelectorAll('button')].find(b => b.textContent === 'Back up and reset invalid settings');
+  const shownBefore = !!resetButton && !resetButton.hidden;
+  url.focus(); url.value = 'https://unsaved.example/?q={searchTerms}'; url.dispatchEvent(new cw.Event('input', {bubbles: true}));
+  resetButton?.click(); await sleep(100);
+  const afterReset = preview.getAttribute('src');
+  url.value = 'https://late.example/?q={searchTerms}'; await sleep(900);
+  const lateReset = preview.getAttribute('src');
+  out.push(['Back up and reset drops a pending redraw', shownBefore && P.getStringPref(KEY + '-backup', '') === '{broken'
+    && lateReset === afterReset && !/unsaved|late\.example/.test(lateReset || ''), shownBefore, lateReset]);
+  url.value = '';
+  if (saved) P.setStringPref(KEY, saved); else P.clearUserPref(KEY);
+  P.clearUserPref(KEY + '-backup');
+  return out;'''
+
+
+def editor(s, js, full):
+    js(OPEN_SETTINGS)
+    for label, ok, *rest in js(EDITOR_CHECK):
+        print(('PASS ' if ok else 'FAIL ') + label, *rest, flush=True)
+    js('gBrowser.removeTab(window.__sesShotTab); await sleep(500); return 1;')
+
+
+SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor}
+CHECKS = {'editor'}
 
 
 def main():
@@ -278,7 +349,7 @@ def main():
         time.sleep(2)
         js = lambda body, *a: z.m.chrome(WRAP % body, *a)
         print(js(SETUP, base), flush=True)
-        for name in names or list(SHOTS):
+        for name in names or [n for n in SHOTS if n not in CHECKS]:
             SHOTS[name](s, js, full)
     srv.shutdown()
 

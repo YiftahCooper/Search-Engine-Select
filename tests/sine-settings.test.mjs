@@ -48,3 +48,17 @@ test('reopening Configure refreshes changes made while its dialog was closed',as
   assert.equal(h.document.querySelector('.ses-manager-list [data-ses-engine="native:Google"]'),null);
   assert.ok(h.document.querySelector('.ses-removed-engines [data-ses-engine="native:Google"] [data-ses-action="restore-native"]'));
 });
+
+test('rows that need the selector are hidden on opening while it is off, and follow it after',async t=>{
+  const h=await harness({settings:true,prefs:{[enabled]:false}});t.after(()=>h.close());
+  const content=h.document.querySelector('.sineItemPreferenceDialogContent');
+  // Sine adds its rows after building the card, with every row showing.
+  const ids=['enabled','size','theme','remember-position','open-in-new-tab'].map(n=>'extension-search-engine-select-'+n);
+  for(const id of ids){const row=h.document.createElement('hbox');row.id=id;row.style.display='flex';content.append(row);}
+  await tick();await tick();
+  const shown=()=>ids.map(id=>h.document.getElementById(id).style.display);
+  assert.deepEqual(shown(),['flex','none','none','none','none']);
+  h.put(enabled,true);assert.deepEqual(shown(),['flex','flex','flex','flex','flex']);
+  h.put(enabled,false);assert.deepEqual(shown(),['flex','none','none','none','none']);
+  h.unload();assert.equal(h.observerCount(),0);
+});

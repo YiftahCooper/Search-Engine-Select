@@ -1,27 +1,10 @@
 [
   {
     "property": "extension.search-engine-select.enabled",
-    "label": "Show the Engine Selector on Search Pages",
+    "label": "Show the Selector on Search Pages\nOff: the button never appears. The engine list below keeps your choices for when you turn it back on.",
     "type": "checkbox",
     "placeholder": false,
-    "defaultValue": true,
-    "description": "Turns the floating selector on or off. Engine settings below stay available either way."
-  },
-  {
-    "property": "extension.search-engine-select.remember-position",
-    "label": "Remember Where I Drag the Selector",
-    "type": "checkbox",
-    "placeholder": false,
-    "defaultValue": true,
-    "description": "Keeps the height you drag the selector to, also after a restart.",
-    "conditions": [
-      {
-        "if": {
-          "property": "extension.search-engine-select.enabled",
-          "value": true
-        }
-      }
-    ]
+    "defaultValue": true
   },
   {
     "property": "extension.search-engine-select.size",
@@ -43,11 +26,18 @@
         "value": "large"
       }
     ],
-    "description": "Makes the selector and its engine list smaller or larger."
+    "conditions": [
+      {
+        "if": {
+          "property": "extension.search-engine-select.enabled",
+          "value": true
+        }
+      }
+    ]
   },
   {
     "property": "extension.search-engine-select.theme",
-    "label": "Selector Colours",
+    "label": "Selector Colours\nAutomatic is light when Zen is light and dark when Zen is dark.",
     "type": "dropdown",
     "placeholder": false,
     "defaultValue": "auto",
@@ -65,25 +55,46 @@
         "value": "light"
       },
       {
-        "label": "AMOLED",
+        "label": "AMOLED (Pure Black)",
         "value": "amoled"
       }
     ],
-    "description": "Colours of the selector and its engine list. Automatic follows Zen's light or dark mode."
+    "conditions": [
+      {
+        "if": {
+          "property": "extension.search-engine-select.enabled",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "property": "extension.search-engine-select.remember-position",
+    "label": "Remember Where I Drag It\nOn: the selector stays at the height you drag it to, also after a restart. Off: a drag lasts until Zen restarts.",
+    "type": "checkbox",
+    "placeholder": false,
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "extension.search-engine-select.enabled",
+          "value": true
+        }
+      }
+    ]
   },
   {
     "property": "extension.search-engine-select.open-in-new-tab",
-    "label": "Ctrl-Click or Middle-Click an Engine to Search in a New Background Tab",
+    "label": "Ctrl-Click or Middle-Click Searches in a New Tab\nThe tab opens in the background (Command-click on a Mac). Off: those clicks do nothing.",
     "type": "checkbox",
     "defaultValue": true,
-    "description": "Command-click on macOS. A plain click always searches in the current tab. When off, these clicks do nothing."
-  },
-  {
-    "property": "extension.search-engine-select.debug-mode",
-    "label": "Write Debug Messages to the Browser Console",
-    "type": "checkbox",
-    "placeholder": false,
-    "defaultValue": false,
-    "description": "Only needed when reporting a problem."
+    "conditions": [
+      {
+        "if": {
+          "property": "extension.search-engine-select.enabled",
+          "value": true
+        }
+      }
+    ]
   }
 ]
