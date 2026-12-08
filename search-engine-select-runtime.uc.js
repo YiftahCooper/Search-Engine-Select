@@ -3,8 +3,8 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.7
-// @lastUpdated     2026-12-07
+// @version         1.3.8
+// @lastUpdated     2026-12-09
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
 // ==/UserScript==
@@ -757,17 +757,131 @@ function searchUrlMatcher(engine) {
   }};
 }
 
+  // A live preview of the selector, shown in the settings above Selector Size. It
+// is drawn by the selector's own style rules (style.css gives .ses-preview-* the
+// rules of the real selector's parts), so Selector Size and Selector Colours
+// change it exactly as they change the real one, at once. Each row shows it at
+// rest and as when you point at it. For Automatic colours style.css shows two
+// rows, one in a light and one in a dark colour scheme ("In light Zen", "In dark
+// Zen"), so the preview never has to know which one Zen uses at the moment.
+function createSelectorPreview() {
+  const HTML = 'http://www.w3.org/1999/xhtml';
+  const make = (tag, className, text) => {
+    const node = document.createElementNS(HTML, tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const element = make('div'); element.id = 'ses-selector-preview';
+  element.setAttribute('aria-hidden', 'true');
+  const caption = make('p', 'ses-preview-caption', 'Preview at real size, at the edge of a search page: at rest, and when you point at it.');
+  element.append(caption);
+  const engines = [];
+  for (const [scheme, label] of [['light', 'In light Zen'], ['dark', 'In dark Zen']]) {
+    const group = make('div', 'ses-preview-scheme'); group.dataset.scheme = scheme;
+    const pages = make('div', 'ses-preview-pages');
+    for (const state of ['', ' options-visible']) {
+      const page = make('div', 'ses-preview-page');
+      const selector = make('div', 'ses-preview-selector' + state);
+      const engine = make('button', 'ses-preview-engine'); engine.type = 'button'; engine.tabIndex = -1;
+      selector.append(engine, make('div', 'ses-preview-handle'));
+      page.append(selector); pages.append(page);
+      engines.push(engine);
+    }
+    group.append(make('p', 'ses-preview-scheme-label', label), pages);
+    element.append(group);
+  }
+  let revision = 0, disposed = false, active = false, engine = null, images = [], iconState = 'none';
+
+  // Stops an image's icon work: its fallback chain (onerror), a pending lookup of
+  // the engine's own icon (sesIconToken), the copy handler, and its source.
+  function stopImage(img) {
+    img.onerror = null; img.onload = null; img.sesIconToken = null;
+    img.removeAttribute('src');
+  }
+
+  // The engine icon loads only while the preview can be seen (settings open, the
+  // selector on), once, into the first image; the others copy what it shows.
+  function drawIcon() {
+    if (disposed || !active || iconState !== 'none' || !images.length || !images[0].isConnected) return;
+    const [first, ...copies] = images;
+    iconState = 'loading';
+    first.onload = () => {
+      if (disposed || !active || images[0] !== first) return;
+      first.onload = null;
+      iconState = 'done';
+      for (const copy of copies) { copy.setAttribute('referrerpolicy', 'no-referrer'); copy.src = first.currentSrc || first.src; }
+    };
+    if (engine) setSearchEngineIcon(first, engine); else first.src = genericSearchIcon;
+  }
+  // New, empty images; the old ones stop.
+  function setImages() {
+    images.forEach(stopImage);
+    images = engines.map(() => make('img'));
+    iconState = 'none';
+    engines.forEach((holder, i) => holder.replaceChildren(images[i], make('span', '', engine?.name || 'Search')));
+  }
+
+  // Your default engine (Zen's address bar one) when the selector offers it,
+  // otherwise the first engine in the selector's list.
+  async function updateEngine() {
+    const mine = ++revision;
+    let next = null;
+    try {
+      const settings = readEngineSettings().settings, hidden = new Set([...settings.hidden, ...settings.removed]);
+      const visible = (await allSearchEngines()).filter(item => !hidden.has(engineKey(item)));
+      let fallback = null;
+      try { fallback = await (await getSearchService()).getDefault(); } catch {}
+      next = visible.find(item => fallback && engineKey(item) === engineKey(fallback)) ?? visible[0] ?? null;
+    } catch {}
+    if (disposed || mine !== revision) return;
+    engine = next;
+    setImages();
+    drawIcon();
+  }
+
+  setImages();
+  updateEngine();
+  return {
+    element,
+    refresh() { updateEngine(); },
+    // Seen on the page: the settings open and the selector on. Hidden, an icon
+    // that hasn't finished is dropped.
+    setActive(on) {
+      if (disposed || active === !!on) return;
+      active = !!on;
+      if (active) drawIcon();
+      else if (iconState === 'loading') setImages();
+    },
+    destroy() {
+      if (disposed) return;
+      disposed = true; ++revision;
+      images.forEach(stopImage);
+      element.remove();
+    },
+  };
+}
+
   // Mount dynamic engine controls in Sine's existing Configure dialog.
 function mountSineSettings() {
-  let controls, container, dialog, configureButton, disposed = false;
+  let controls, container, dialog, configureButton, preview, dialogObserver, disposed = false;
   // Sine checks a row's condition before the row is on the page, so on opening it
   // shows these rows even when the selector is off. Apply the condition here too
   // (Sine's own observer does the same after a change).
   const ENABLED = 'extension.search-engine-select.enabled';
   const DEPENDENT = ['size', 'theme', 'remember-position', 'open-in-new-tab'].map(n => '#extension-search-engine-select-' + n);
+  const SIZE_ROW = '#extension-search-engine-select-size';
   function syncRows() {
     const on = Services.prefs.getBoolPref(ENABLED, false);
     for (const id of DEPENDENT) { const row = container?.querySelector(id); if (row) row.style.display = on ? 'flex' : 'none'; }
+    // The live preview sits just above Selector Size and shows with it.
+    const size = container?.querySelector(SIZE_ROW);
+    if (preview && size && preview.element.nextElementSibling !== size) size.before(preview.element);
+    if (preview) {
+      preview.element.hidden = !on;
+      // Its engine icon loads only while it can be seen: settings open, selector on.
+      preview.setActive(on && !!dialog?.open && preview.element.isConnected);
+    }
   }
   const enabledObserver = {observe: syncRows};
   const style = document.createElementNS('http://www.w3.org/1999/xhtml', 'link');
@@ -776,8 +890,10 @@ function mountSineSettings() {
   const reset = () => controls?.reset();
   function unmount() {
     dialog?.removeEventListener('close', reset);
+    dialogObserver?.disconnect();
     configureButton?.removeEventListener('click', reset);
-    controls?.destroy(); controls = container = dialog = configureButton = null;
+    controls?.destroy(); preview?.destroy();
+    controls = preview = container = dialog = configureButton = dialogObserver = null;
   }
   function mount() {
     if (disposed) return;
@@ -790,21 +906,26 @@ function mountSineSettings() {
     }
     unmount(); if (!next) return;
     container = next; controls = createEngineSettings(container);
+    try { preview = createSelectorPreview(); } catch { preview = null; }
     dialog = container.closest('dialog'); dialog?.addEventListener('close', reset);
+    if (dialog) { dialogObserver = new MutationObserver(syncRows); dialogObserver.observe(dialog, {attributes: true, attributeFilter: ['open']}); }
     configureButton = container.closest('[mod-id]')?.querySelector('.sineItemConfigureButton');
     configureButton?.addEventListener('click', reset);
     syncRows();
   }
   const observer = new MutationObserver(mount);
   observer.observe(document.documentElement, {childList: true, subtree: true});
-  const engineObserver = {observe() { controls?.refresh(); }};
+  const engineObserver = {observe() { controls?.refresh(); preview?.refresh(); }};
+  const listObserver = {observe() { preview?.refresh(); }};
   Services.obs.addObserver(engineObserver, 'browser-search-engine-modified');
   Services.prefs.addObserver(ENABLED, enabledObserver);
+  Services.prefs.addObserver(ENGINE_SETTINGS_PREF, listObserver);
   mount();
   return {destroy() {
     if (disposed) return; disposed = true; observer.disconnect();
     Services.obs.removeObserver(engineObserver, 'browser-search-engine-modified');
     Services.prefs.removeObserver(ENABLED, enabledObserver);
+    Services.prefs.removeObserver(ENGINE_SETTINGS_PREF, listObserver);
     unmount(); style.remove();
   }};
 }

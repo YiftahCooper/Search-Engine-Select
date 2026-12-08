@@ -39,7 +39,9 @@
   }
 }
 
-#search-engine-switcher-container {
+/* The selector. The settings' live preview (.ses-preview-*) uses the same rules,
+   so it shows exactly what Selector Size and Selector Colours give. */
+#search-engine-switcher-container, .ses-preview-selector {
   --container-padding: 7px;
   position: fixed;
   right: 0;
@@ -66,7 +68,7 @@
   &:focus-within,
   &.is-dragging,
   &.options-visible {
-    #ses-engine-select {
+    #ses-engine-select, .ses-preview-engine {
       width: max-content;
       max-width: 220px;
       min-width: 30px;
@@ -79,7 +81,7 @@
       }
     }
 
-    #ses-drag-handle {
+    #ses-drag-handle, .ses-preview-handle {
       opacity: 1;
       width: 14px;
       scale: 0.8;
@@ -87,7 +89,7 @@
     }
   }
 
-  #ses-engine-select {
+  #ses-engine-select, .ses-preview-engine {
     appearance: none;
     border: 0;
     padding: 0;
@@ -128,7 +130,7 @@
     }
   }
 
-  #ses-drag-handle {
+  #ses-drag-handle, .ses-preview-handle {
     height: 24px;
     cursor: grab;
     width: 0px;
@@ -355,7 +357,7 @@
 }
 
 @media -moz-pref("zen.tabs.vertical.right-side") {
-  #search-engine-switcher-container {
+  #search-engine-switcher-container, .ses-preview-selector {
     left: 0 !important;
     right: unset !important;
     border-left: none !important;
@@ -369,7 +371,7 @@
       right: unset !important;
     }
 
-    #ses-engine-select {
+    #ses-engine-select, .ses-preview-engine {
       flex-direction: row-reverse !important;
     }
 
@@ -378,9 +380,56 @@
       right: unset !important;
     }
 
-    #ses-drag-handle {
+    #ses-drag-handle, .ses-preview-handle {
       margin-left: 0 !important;
       margin-right: 5px !important;
     }
   }
 }
+
+/* The live preview in the settings (src/selector-preview.js): strips of a
+   search page's edge, each with the selector where it sits on the page, at rest
+   and pointed at. Only placement is set here; its look comes from the selector's
+   rules above. For Automatic colours (the same condition as the palette above)
+   it shows both looks, one row in a light and one in a dark colour scheme, so it
+   never has to know which one Zen uses now; otherwise one unlabelled row. */
+#ses-selector-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 10px;
+  .ses-preview-caption { margin: 0; opacity: .8; }
+  .ses-preview-scheme { display: flex; flex-direction: column; gap: 4px; }
+  .ses-preview-scheme[data-scheme="light"] { color-scheme: light; }
+  .ses-preview-scheme[data-scheme="dark"] { color-scheme: dark; display: none; }
+  .ses-preview-scheme-label { margin: 0; font-size: .9em; opacity: .8; display: none; }
+  @media (-moz-pref("extension.search-engine-select.theme", "auto")) and (-moz-pref("extension.search-engine-select.theme-checked")) {
+    .ses-preview-scheme[data-scheme="dark"] { display: flex; }
+    .ses-preview-scheme-label { display: block; }
+  }
+  .ses-preview-pages { display: flex; flex-wrap: wrap; gap: 12px; }
+  .ses-preview-page {
+    position: relative;
+    box-sizing: border-box;
+    /* Room for the widest selector: a long engine name at Large, pointed at
+       (button up to 220px, handle and padding, times 1.2). */
+    width: 312px;
+    max-width: 100%;
+    height: 84px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+  }
+  .ses-preview-selector {
+    position: absolute !important;
+    display: flex !important;
+    top: 50% !important;
+    pointer-events: none;
+  }
+  /* The settings page gives buttons a minimum size and a bold font; the real
+     selector's button has neither. */
+  .ses-preview-engine { min-width: 0; min-height: 0; font-size: 13.3333px; font-weight: normal; }
+  .ses-preview-selector.options-visible .ses-preview-engine { min-width: 30px; }
+}
+#ses-selector-preview[hidden] { display: none !important; }

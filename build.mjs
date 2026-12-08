@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 const root = new URL('./', import.meta.url);
 let source = await readFile(new URL('src/switcher.js', root), 'utf8');
-for (const name of ['presets', 'icons', 'engines', 'detection', 'manager', 'sine-settings']) {
+for (const name of ['presets', 'icons', 'engines', 'detection', 'manager', 'selector-preview', 'sine-settings']) {
   const included = await readFile(new URL(`src/${name}.js`, root), 'utf8');
   source = source.replace(`// @include ${name}.js`, () => included);
 }
