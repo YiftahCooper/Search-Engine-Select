@@ -332,8 +332,10 @@ def editor(s, js, full):
 
 
 # The settings' live selector preview against the real selector on the results
-# page, for every Selector Size and Selector Colours (Automatic in light and dark
-# Zen): the drawn size at rest and pointed at, and the colours. Prints PASS or
+# page, for every Selector Size and Selector Colours: the drawn size at rest and
+# pointed at, and the colours. Automatic draws two labelled rows (light and dark);
+# the real selector, in a light or dark system with Zen's own setting following it
+# or forced the other way, must equal the row of the scheme it is in. Prints PASS or
 # FAIL, and with SES_COMPARE_OUT set writes one picture per colour there: the real
 # selector (at rest, pointed at) beside the preview, a row per size.
 REAL = r"""const c = C(), sel = c.querySelector('#ses-engine-select'), span = sel.querySelector('span'), img = sel.querySelector('img');
@@ -345,16 +347,23 @@ DRAWN = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = 
   const sx = cw.mozInnerScreenX - window.mozInnerScreenX, sy = cw.mozInnerScreenY - window.mozInnerScreenY;
   const root = doc.getElementById('ses-selector-preview');
   if (!root || root.hidden) return null;
-  const all = [...root.querySelectorAll('.ses-preview-selector')].map(c => {
-    const sel = c.querySelector('.ses-preview-engine'), span = sel.querySelector('span'), img = sel.querySelector('img');
-    const r = c.getBoundingClientRect(), cs = cw.getComputedStyle(c);
-    return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
-            colours: [cs.backgroundColor, cs.borderTopColor, cw.getComputedStyle(span).color], name: span.textContent};
-  });
-  const pages = root.querySelector('.ses-preview-pages').getBoundingClientRect();
+  const seen = e => e.getBoundingClientRect().width > 0;
+  const groups = {}, shown = [];
+  for (const g of root.querySelectorAll('.ses-preview-scheme')) {
+    const all = [...g.querySelectorAll('.ses-preview-selector')].map(c => {
+      const sel = c.querySelector('.ses-preview-engine'), span = sel.querySelector('span'), img = sel.querySelector('img');
+      const r = c.getBoundingClientRect(), cs = cw.getComputedStyle(c);
+      return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
+              colours: [cs.backgroundColor, cs.borderTopColor, cw.getComputedStyle(span).color], name: span.textContent};
+    });
+    const label = g.querySelector('.ses-preview-scheme-label');
+    groups[g.dataset.scheme] = {rest: all[0], hover: all[1], shown: seen(g), label: seen(label) ? label.textContent : null};
+    if (seen(g)) shown.push(g.getBoundingClientRect());
+  }
+  const top = Math.min(...shown.map(r => r.top)), bottom = Math.max(...shown.map(r => r.bottom));
+  const left = Math.min(...shown.map(r => r.left)), right = Math.max(...shown.map(r => r.right));
   const row = doc.getElementById('extension-search-engine-select-size');
-  return {rest: all[0], hover: all[1], pages: [sx + pages.left, sy + pages.top, pages.width, pages.height],
-          aboveSize: root.nextElementSibling === row};"""
+  return {groups, area: [sx + left, sy + top, right - left, bottom - top], aboveSize: root.nextElementSibling === row};"""
 # (colour, system dark, Zen's own scheme: 2 follows the system, 0 forces Dark, 1 forces Light)
 PREVIEW_CASES = [('auto', False, 2), ('auto', True, 2), ('auto', False, 0), ('auto', True, 1),
                  ('dark', False, 2), ('light', False, 2), ('amoled', False, 2)]
@@ -362,7 +371,7 @@ ZEN_SCHEME = {2: '', 0: ', Zen set to Dark', 1: ', Zen set to Light'}
 LONG_NAME = 'Example Search for Very Long Engine Names'
 # The preview's selector against its page strip, as seen (the strip clips).
 BOUNDS = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument;
-  return [...doc.querySelectorAll('#ses-selector-preview .ses-preview-selector')].map(c => {
+  return [...doc.querySelectorAll('#ses-selector-preview .ses-preview-selector')].filter(c => c.getBoundingClientRect().width).map(c => {
     const r = c.getBoundingClientRect(), p = c.parentNode.getBoundingClientRect();
     return {inside: r.left >= p.left - 0.5 && r.right <= p.right + 0.5 && r.top >= p.top - 0.5 && r.bottom <= p.bottom + 0.5,
             selector: [r.left, r.right, r.top, r.bottom].map(Math.round), page: [p.left, p.right, p.top, p.bottom].map(Math.round),
@@ -404,42 +413,42 @@ def preview(s, js, full):
             js('gBrowser.selectedTab = window.__sesShotTab; await sleep(1200); return 1;')
             drawn = js(DRAWN)
             if drawn:
-                x, y, w, h = drawn['pages']
+                x, y, w, h = drawn['area']
                 s.grab(SCRATCH / f'preview-{tag}.png', crop=(x, y, w, h))
+            # Automatic: two labelled rows, and the real selector equals the row of
+            # the scheme Zen uses. Other colours: one unlabelled row, equal to it.
+            want = ('dark' if zen == 0 or (zen == 2 and dark) else 'light') if theme == 'auto' else 'light'
+            groups = drawn and drawn['groups']
+            layout = bool(groups) and (
+                [groups['light']['shown'], groups['dark']['shown'], groups['light']['label'], groups['dark']['label']]
+                == ([True, True, 'In light Zen', 'In dark Zen'] if theme == 'auto' else [True, False, None, None]))
             for state, real in (('at rest', rest), ('pointed at', hover)):
-                got = drawn and drawn['rest' if state == 'at rest' else 'hover']
-                ok = bool(got) and all(got[k] == real[k] for k in ('size', 'icon', 'colours', 'name')) and drawn['aboveSize']
-                print(('PASS ' if ok else 'FAIL ') + f"{COLOUR_NAMES[theme]} in {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}, {size}, {state}:",
+                got = groups and groups[want]['rest' if state == 'at rest' else 'hover']
+                ok = bool(got) and all(got[k] == real[k] for k in ('size', 'icon', 'colours', 'name')) and drawn['aboveSize'] and layout
+                print(('PASS ' if ok else 'FAIL ') + f"{COLOUR_NAMES[theme]} in {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}, {size}, {state}"
+                      + (f", against the preview's {want} row" if theme == 'auto' else '') + ':',
                       'real', {k: real[k] for k in ('size', 'icon', 'colours')}, 'preview', got and {k: got[k] for k in ('size', 'icon', 'colours')},
-                      flush=True)
+                      '' if layout else f'rows {groups and {k: (v["shown"], v["label"]) for k, v in groups.items()}}', flush=True)
             rows.append((size, tag))
         if out_dir:
             name = f"{theme}-{'dark' if dark else 'light'}-zen" if zen == 2 else f"{theme}-{'dark' if dark else 'light'}-system-zen-set-{'dark' if zen == 0 else 'light'}"
             compose(rows, Path(out_dir) / f"ses-preview-vs-real-{name}.png",
                     f"Selector Colours: {COLOUR_NAMES[theme]}, {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}")
-    # Zen's own scheme changed while the settings are open: the preview follows.
-    live = js("""const P = Services.prefs, doc = window.__sesShotTab.linkedBrowser.contentDocument;
-      gBrowser.selectedTab = window.__sesShotTab; P.setStringPref('extension.search-engine-select.theme', 'auto');
-      P.setIntPref('ui.systemUsesDarkTheme', 0); P.setIntPref('zen.view.window.scheme', 2); await sleep(800);
-      const bg = () => doc.defaultView.getComputedStyle(doc.querySelector('.ses-preview-selector')).backgroundColor;
-      const out = [bg()]; P.setIntPref('zen.view.window.scheme', 0); await sleep(800); out.push(bg());
-      P.setIntPref('zen.view.window.scheme', 1); await sleep(800); out.push(bg());
-      P.setIntPref('zen.view.window.scheme', 2); await sleep(800); return out;""")
-    print(('PASS ' if live[0] == live[2] != live[1] else 'FAIL ') + "the open preview follows Zen's Light/Dark setting as it changes", live, flush=True)
     # A long engine name at Large, pointed at, fits its strip, with the sidebar on either side.
     js(f"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
       if (!(await ss.getVisibleEngines()).some(e => e.name === '{LONG_NAME}'))
         await ss.addUserEngine({{name: '{LONG_NAME}', url: arguments[0] + '/search?long=1&q={{searchTerms}}', alias: ''}});
       await ss.setDefault((await ss.getVisibleEngines()).find(e => e.name === '{LONG_NAME}'), ss.CHANGE_REASON?.UNKNOWN ?? 0);
       Services.prefs.setStringPref('extension.search-engine-select.size', 'large');
+      Services.prefs.setStringPref('extension.search-engine-select.theme', 'auto');
       gBrowser.selectedTab = window.__sesShotTab; await sleep(1500); return 1;""", BASE[0])
     for side in (False, True):
         js(f"Services.prefs.setBoolPref('zen.tabs.vertical.right-side', {'true' if side else 'false'}); await sleep(1200); return 1;")
         got = js(BOUNDS)
-        ok = all(g['inside'] for g in got) and got[1]['name'] == LONG_NAME
+        ok = len(got) == 4 and all(g['inside'] for g in got) and all(g['name'] == LONG_NAME for g in got)
         print(('PASS ' if ok else 'FAIL ') + f"long name at Large fits its strip, sidebar on the {'right' if side else 'left'}:", got, flush=True)
         if out_dir:
-            x, y, w, h = js(DRAWN)['pages']
+            x, y, w, h = js(DRAWN)['area']
             s.grab(Path(out_dir) / f"ses-preview-long-name-large-sidebar-{'right' if side else 'left'}.png", crop=(x, y, w, h))
     js("""Services.prefs.setBoolPref('zen.tabs.vertical.right-side', false);
       const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;

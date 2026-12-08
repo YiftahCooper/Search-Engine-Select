@@ -387,15 +387,26 @@
   }
 }
 
-/* The live preview in the settings (src/selector-preview.js): two strips of a
-   search page's edge, each with the selector where it sits on the page. Only
-   placement is set here; its look comes from the selector's rules above. */
+/* The live preview in the settings (src/selector-preview.js): strips of a
+   search page's edge, each with the selector where it sits on the page, at rest
+   and pointed at. Only placement is set here; its look comes from the selector's
+   rules above. For Automatic colours (the same condition as the palette above)
+   it shows both looks, one row in a light and one in a dark colour scheme, so it
+   never has to know which one Zen uses now; otherwise one unlabelled row. */
 #ses-selector-preview {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin: 4px 0 10px;
   .ses-preview-caption { margin: 0; opacity: .8; }
+  .ses-preview-scheme { display: flex; flex-direction: column; gap: 4px; }
+  .ses-preview-scheme[data-scheme="light"] { color-scheme: light; }
+  .ses-preview-scheme[data-scheme="dark"] { color-scheme: dark; display: none; }
+  .ses-preview-scheme-label { margin: 0; font-size: .9em; opacity: .8; display: none; }
+  @media (-moz-pref("extension.search-engine-select.theme", "auto")) and (-moz-pref("extension.search-engine-select.theme-checked")) {
+    .ses-preview-scheme[data-scheme="dark"] { display: flex; }
+    .ses-preview-scheme-label { display: block; }
+  }
   .ses-preview-pages { display: flex; flex-wrap: wrap; gap: 12px; }
   .ses-preview-page {
     position: relative;

@@ -123,21 +123,23 @@ The runtime file name introduced in 1.2.1 must stay unchanged.
 
 ## Verification history
 
-- 1.3.8 (December 2026): 116 unit tests. In a disposable Zen 1.25.1b (Linux, Sine
+- 1.3.8 (December 2026): 117 unit tests. In a disposable Zen 1.25.1b (Linux, Sine
   fixture), `readme_screenshots.py preview` passed for Small, Normal and Large with
-  Automatic (light and dark system, and Zen's own setting forced to Dark on a light
-  system and to Light on a dark one), Dark, Light and AMOLED: the preview matched the
-  real selector in size at rest and pointed at, icon size and colours. The open preview
-  followed Zen's Light/Dark setting as it changed. A long engine name at Large, pointed
-  at, stayed inside its strip with the sidebar on either side. The settings page
-  (about:preferences) gives buttons a minimum width, a minimum height and a bold 15px
-  font; the preview resets those, otherwise it was twice as wide at rest. Automatic
-  reads the browser window root's `color-scheme` (Zen writes a fixed one for its own
-  Light or Dark setting, `zen.view.window.scheme`) and falls back to the window's
-  `prefers-color-scheme`, which alone misses Zen's setting. The settings page's image
-  rule allows `https:`, `data:`, `blob:` and built-in icons but not `http:`, so an icon
-  address on plain http falls back to the next source in the preview (the local test
-  engine's `/favicon.ico` shows this).
+  Dark, Light and AMOLED (one row) and Automatic (two labelled rows) in a light and a
+  dark system, and with Zen's own setting forced to Dark on a light system and to
+  Light on a dark one: the real selector matched the preview's row for the scheme it
+  was in, in size at rest and pointed at, icon size and colours. A long engine name at
+  Large, pointed at, stayed inside its strip with the sidebar on either side. The
+  settings page (about:preferences) gives buttons a minimum width, a minimum height
+  and a bold 15px font; the preview resets those, otherwise it was twice as wide at
+  rest. Automatic shows both rows (each with its own `color-scheme`, so `light-dark()`
+  in the palette resolves as for the real selector) rather than detecting Zen's
+  current scheme: two earlier attempts at detecting it missed cases (Zen's own
+  Light/Dark setting, then system appearance changes without a preference change and
+  themes that set the scheme). The settings page's image rule allows `https:`,
+  `data:`, `blob:` and built-in icons but not `http:`, so an icon address on plain
+  http falls back to the next source in the preview (the local test engine's
+  `/favicon.ico` shows this).
 
 - 1.3.6 (December 2026): checked in a disposable Zen 1.25.1b (Linux, Sine fixture):
   Automatic colours in light, dark and system-following Zen and in a private window

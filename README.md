@@ -50,8 +50,9 @@ stays at that height, also after a restart; off, a drag lasts until Zen restarts
 
 Above **Selector Size**, the settings show the selector at its real size, at rest and as
 when you point at it, with your default engine (or the first engine in your list, if
-you hid the default from the selector). It changes as soon as you pick another size or
-colour, so you can try them without opening a search page.
+you hid the default from the selector). With **Automatic** it shows both looks, one
+row labelled *In light Zen* and one *In dark Zen*. It changes as soon as you pick
+another size or colour, so you can try them without opening a search page.
 
 If you used the mod before version 1.3.6, your colours stayed as they were (Dark unless
 you had changed them). Choose Automatic to switch.
@@ -66,7 +67,7 @@ last two removes the `site:reddit.com` or `filetype:pdf` they added.
 The **Search Engines** list in the settings changes all of this, without touching Zen's
 own search settings:
 
-![The settings: Show the Selector on Search Pages, a preview of the selector at rest and pointed at, Selector Size, Selector Colours set to Automatic, Remember Where I Drag It, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
+![The settings: Show the Selector on Search Pages, a preview of the selector at rest and pointed at, in light Zen and in dark Zen, Selector Size, Selector Colours set to Automatic, Remember Where I Drag It, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
 
 - **Order:** drag an engine's dotted handle, or use **Move up** and **Move down**.
 - **Hide:** uncheck an engine to keep it in the list but not in the button.
