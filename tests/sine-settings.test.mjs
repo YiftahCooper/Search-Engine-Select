@@ -62,3 +62,21 @@ test('rows that need the selector are hidden on opening while it is off, and fol
   h.put(enabled,false);assert.deepEqual(shown(),['flex','none','none','none','none']);
   h.unload();assert.equal(h.observerCount(),0);
 });
+
+test('the selector preview sits above Selector Size, follows the selector being on, and goes on unload',async t=>{
+  const h=await harness({settings:true,prefs:{[enabled]:false}});t.after(()=>h.close());
+  const content=h.document.querySelector('.sineItemPreferenceDialogContent');
+  const ids=['enabled','size','theme'].map(n=>'extension-search-engine-select-'+n);
+  for(const id of ids){const row=h.document.createElement('hbox');row.id=id;row.style.display='flex';content.append(row);}
+  await tick();await tick();
+  const preview=()=>h.document.querySelectorAll('#ses-selector-preview');
+  assert.equal(preview().length,1);
+  assert.equal(preview()[0].nextElementSibling.id,'extension-search-engine-select-size');
+  assert.equal(preview()[0].hidden,true);
+  assert.equal(preview()[0].querySelectorAll('.ses-preview-selector').length,2);
+  assert.equal(preview()[0].querySelectorAll('.ses-preview-selector.options-visible').length,1);
+  h.put(enabled,true);await tick();await tick();assert.equal(preview()[0].hidden,false);
+  assert.ok(preview()[0].querySelector('.ses-preview-engine span').textContent);
+  h.evaluate();await tick();await tick();assert.equal(preview().length,1);
+  h.unload();assert.equal(preview().length,0);assert.equal(h.observerCount(),0);
+});

@@ -11,8 +11,10 @@ Needs Python with numpy. Run (WSL):
     ZENSHOT_TOOLS=<Zen-Mods>/development/tools \
         python3 tools/readme_screenshots.py [shot ...] [--full]
 
-With no shot names it captures all of them. "editor" is a check, not a picture: it
-prints PASS or FAIL for the engine editor's icon preview. --full also saves each uncropped
+With no shot names it captures all of them. "editor" and "preview" are checks: they
+print PASS or FAIL for the engine editor's icon preview and for the settings' live
+selector preview against the real selector (with SES_COMPARE_OUT=<folder>, "preview"
+also writes side-by-side pictures there). --full also saves each uncropped
 screen to .backup-scratch/shots/. ZENSHOT_DISPLAY picks the private screen
 (default 127.0.0.1:95).
 """
@@ -328,8 +330,125 @@ def editor(s, js, full):
     js('gBrowser.removeTab(window.__sesShotTab); await sleep(500); return 1;')
 
 
-SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor}
-CHECKS = {'editor'}
+# The settings' live selector preview against the real selector on the results
+# page, for every Selector Size and Selector Colours (Automatic in light and dark
+# Zen): the drawn size at rest and pointed at, and the colours. Prints PASS or
+# FAIL, and with SES_COMPARE_OUT set writes one picture per colour there: the real
+# selector (at rest, pointed at) beside the preview, a row per size.
+REAL = r"""const c = C(), sel = c.querySelector('#ses-engine-select'), span = sel.querySelector('span'), img = sel.querySelector('img');
+  const r = c.getBoundingClientRect(), cs = getComputedStyle(c);
+  return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
+          colours: [cs.backgroundColor, cs.borderTopColor, getComputedStyle(span).color], name: span.textContent,
+          at: [r.left, r.top, r.width, r.height]};"""
+DRAWN = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = doc.defaultView;
+  const sx = cw.mozInnerScreenX - window.mozInnerScreenX, sy = cw.mozInnerScreenY - window.mozInnerScreenY;
+  const root = doc.getElementById('ses-selector-preview');
+  if (!root || root.hidden) return null;
+  const all = [...root.querySelectorAll('.ses-preview-selector')].map(c => {
+    const sel = c.querySelector('.ses-preview-engine'), span = sel.querySelector('span'), img = sel.querySelector('img');
+    const r = c.getBoundingClientRect(), cs = cw.getComputedStyle(c);
+    return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
+            colours: [cs.backgroundColor, cs.borderTopColor, cw.getComputedStyle(span).color], name: span.textContent};
+  });
+  const pages = root.querySelector('.ses-preview-pages').getBoundingClientRect();
+  const row = doc.getElementById('extension-search-engine-select-size');
+  return {rest: all[0], hover: all[1], pages: [sx + pages.left, sy + pages.top, pages.width, pages.height],
+          aboveSize: root.nextElementSibling === row};"""
+PREVIEW_CASES = [('auto', False), ('auto', True), ('dark', False), ('light', False), ('amoled', False)]
+COLOUR_NAMES = {'auto': 'Automatic', 'dark': 'Dark', 'light': 'Light', 'amoled': 'AMOLED (Pure Black)'}
+
+
+def preview(s, js, full):
+    print('default engine:', js(r"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
+           const ex = (await ss.getVisibleEngines()).find(e => e.name === 'Example Search');
+           await ss.setDefault(ex, ss.CHANGE_REASON?.UNKNOWN ?? 0); await sleep(500); return (await ss.getDefault()).name;"""), flush=True)
+    js(OPEN_SETTINGS)
+    page = "window.__sesPage = window.__sesPage || gBrowser.tabs.find(t => t.linkedBrowser?.currentURI?.spec.includes('/search?q='));"
+    out_dir = os.environ.get('SES_COMPARE_OUT')
+    results = []
+    for theme, dark in PREVIEW_CASES:
+        js(f"""const P = Services.prefs;
+               for (const k of ['browser.theme.toolbar-theme', 'browser.theme.content-theme']) P.setIntPref(k, {2 if dark else 1});
+               P.setIntPref('ui.systemUsesDarkTheme', {1 if dark else 0});
+               P.setStringPref('extension.search-engine-select.theme', '{theme}'); await sleep(800); return 1;""")
+        rows = []
+        for size in ['small', 'normal', 'large']:
+            js(page + f"""Services.prefs.setStringPref('extension.search-engine-select.size', '{size}');
+                   gBrowser.selectedTab = window.__sesPage; await until(() => C()?.style.display === 'flex'); await sleep(900); return 1;""")
+            away()
+            js('await sleep(700); return 1;')
+            rest = js(REAL)
+            x, y = rest['at'][0] + rest['at'][2] / 2, rest['at'][1] + rest['at'][3] / 2
+            crop = (1280 - 250, y - 42, 250, 84)
+            tag = f"{theme}-{'dark' if dark else 'light'}-{size}"
+            s.grab(SCRATCH / f'real-rest-{tag}.png', crop=crop)
+            pointer(move(x, y))
+            js('await sleep(900); return 1;')
+            hover = js(REAL)
+            s.grab(SCRATCH / f'real-hover-{tag}.png', crop=crop)
+            away()
+            js('gBrowser.selectedTab = window.__sesShotTab; await sleep(1200); return 1;')
+            drawn = js(DRAWN)
+            if drawn:
+                x, y, w, h = drawn['pages']
+                s.grab(SCRATCH / f'preview-{tag}.png', crop=(x, y, w, h))
+            for state, real in (('at rest', rest), ('pointed at', hover)):
+                got = drawn and drawn['rest' if state == 'at rest' else 'hover']
+                ok = bool(got) and all(got[k] == real[k] for k in ('size', 'icon', 'colours', 'name')) and drawn['aboveSize']
+                print(('PASS ' if ok else 'FAIL ') + f"{COLOUR_NAMES[theme]} in {'dark' if dark else 'light'} Zen, {size}, {state}:",
+                      'real', {k: real[k] for k in ('size', 'icon', 'colours')}, 'preview', got and {k: got[k] for k in ('size', 'icon', 'colours')},
+                      flush=True)
+            rows.append((size, tag))
+        if out_dir:
+            compose(rows, Path(out_dir) / f"ses-preview-vs-real-{theme}-{'dark' if dark else 'light'}-zen.png",
+                    f"Selector Colours: {COLOUR_NAMES[theme]}, {'dark' if dark else 'light'} Zen")
+    # Off, the preview hides with the rows it belongs to.
+    js("Services.prefs.setBoolPref('extension.search-engine-select.enabled', false); gBrowser.selectedTab = window.__sesShotTab; await sleep(600); return 1;")
+    hidden = js(DRAWN) is None
+    js("Services.prefs.setBoolPref('extension.search-engine-select.enabled', true); await sleep(600); return 1;")
+    shown = js(DRAWN) is not None
+    print(('PASS ' if hidden and shown else 'FAIL ') + 'the preview hides while the selector is off and comes back', hidden, shown, flush=True)
+    # Loaded twice, then unloaded (as Sine can do): one preview, then none.
+    counts = js(r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, w = doc.defaultView;
+      const n = () => doc.querySelectorAll('#ses-selector-preview').length;
+      Services.scriptloader.loadSubScript('chrome://sine/content/search-engine-select/search-engine-select-runtime.uc.js', w);
+      await sleep(1200); const twice = n();
+      w.__searchEngineSelect.unload(); await sleep(300); const gone = n();
+      Services.scriptloader.loadSubScript('chrome://sine/content/search-engine-select/search-engine-select-runtime.uc.js', w);
+      await sleep(1200); return [twice, gone, n()];""")
+    print(('PASS ' if counts == [1, 0, 1] else 'FAIL ') + 'loaded twice: one preview; unloaded: none; loaded again: one', counts, flush=True)
+    js("""const P = Services.prefs; P.setIntPref('ui.systemUsesDarkTheme', 0);
+          for (const k of ['browser.theme.toolbar-theme', 'browser.theme.content-theme']) P.setIntPref(k, 1);
+          P.setStringPref('extension.search-engine-select.theme', 'auto'); P.setStringPref('extension.search-engine-select.size', 'normal');
+          gBrowser.removeTab(window.__sesShotTab); await sleep(500); return 1;""")
+
+
+def compose(rows, out, title):
+    from PIL import Image, ImageDraw, ImageFont
+    font = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', n)
+    cells = [(size, Image.open(SCRATCH / f'real-rest-{tag}.png'), Image.open(SCRATCH / f'real-hover-{tag}.png'),
+              Image.open(SCRATCH / f'preview-{tag}.png')) for size, tag in rows]
+    pad, gap = 24, 16
+    rw = cells[0][1].width * 2 + gap
+    W = pad * 3 + rw + max(c[3].width for c in cells)
+    H = 100 + sum(max(c[1].height, c[3].height) + 50 for c in cells)
+    img = Image.new('RGB', (W, H), (236, 236, 238))
+    d = ImageDraw.Draw(img)
+    d.text((pad, 16), title, fill=(20, 20, 20), font=font(26))
+    d.text((pad, 60), 'On a search page: at rest, pointed at', fill=(80, 80, 80), font=font(20))
+    d.text((pad * 2 + rw, 60), 'Settings preview: at rest, pointed at', fill=(80, 80, 80), font=font(20))
+    y = 96
+    for size, a, b, p in cells:
+        d.text((pad, y), {'small': 'Small', 'normal': 'Normal', 'large': 'Large'}[size], fill=(20, 20, 20), font=font(22))
+        y += 30
+        img.paste(a, (pad, y)); img.paste(b, (pad + a.width + gap, y)); img.paste(p, (pad * 2 + rw, y))
+        y += max(a.height, p.height) + 20
+    img.save(out)
+    print('picture', out, img.size, flush=True)
+
+
+SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor, 'preview': preview}
+CHECKS = {'editor', 'preview'}
 
 
 def main():

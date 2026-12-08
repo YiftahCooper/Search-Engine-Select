@@ -2,7 +2,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.7
+// @version         1.3.8
 // @lastUpdated     2026-12-07
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -203,6 +203,7 @@
   // @include engines.js
   // @include detection.js
   // @include manager.js
+  // @include selector-preview.js
   // @include sine-settings.js
 
   // utils/search-service.js

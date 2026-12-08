@@ -7,7 +7,7 @@ retyping.
 ![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
 *A fork of [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select),
-maintained by YiftahCooper. Version 1.3.7.*
+maintained by YiftahCooper. Version 1.3.8.*
 
 ## Features
 
@@ -48,6 +48,10 @@ stays at that height, also after a restart; off, a drag lasts until Zen restarts
   dark.
 - **Dark**, **Light** or **AMOLED (Pure Black)**: always that look.
 
+Above **Selector Size**, the settings show the selector at its real size, at rest and as
+when you point at it, with your default engine. It changes as soon as you pick another
+size or colour, so you can try them without opening a search page.
+
 If you used the mod before version 1.3.6, your colours stayed as they were (Dark unless
 you had changed them). Choose Automatic to switch.
 
@@ -61,7 +65,7 @@ last two removes the `site:reddit.com` or `filetype:pdf` they added.
 The **Search Engines** list in the settings changes all of this, without touching Zen's
 own search settings:
 
-![The settings: Show the Selector on Search Pages, Selector Size, Selector Colours set to Automatic, Remember Where I Drag It, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
+![The settings: Show the Selector on Search Pages, a preview of the selector at rest and pointed at, Selector Size, Selector Colours set to Automatic, Remember Where I Drag It, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
 
 - **Order:** drag an engine's dotted handle, or use **Move up** and **Move down**.
 - **Hide:** uncheck an engine to keep it in the list but not in the button.
@@ -84,9 +88,9 @@ downloaded once, made small and saved with your settings, so it works offline.
 ## Settings
 
 Settings apply as soon as you change them, except in the engine list: a new or edited
-engine is kept only when you press **Add engine** or **Save engine**. Size, colours,
-dragging and the click setting show only while the selector is on; the engine list is
-always there.
+engine is kept only when you press **Add engine** or **Save engine**. The preview, size,
+colours, dragging and the click setting show only while the selector is on; the engine
+list is always there.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
@@ -112,6 +116,9 @@ addresses. Your search words go only to the engine you click.
   address you see after a search as your own engine, with your words replaced by
   `{searchTerms}`.
 - Google Maps changes its address as you move the map, and the button may disappear.
+- In the settings preview, an engine whose website has a plain `http://` address shows a
+  plain magnifier instead of its icon: the settings page loads only secure images. The
+  selector on a search page shows the real icon.
 - "Saved engine settings are invalid": the stored list is damaged. The settings show a
   button that backs it up and starts a fresh list.
 - Two buttons, or the old one still there: this fork and the original are both
