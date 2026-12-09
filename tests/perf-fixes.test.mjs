@@ -205,3 +205,29 @@ test('a drag becomes the session position used by later clamps and is saved', as
   assert.equal(root.style.top, '250px'); assert.equal(h.prefs.get(yCoor), '250px');
   h.w.dispatchEvent(new h.w.Event('resize')); assert.equal(root.style.top, '250px');
 });
+// 1.3.9: Remember Where I Drag It is retired; a drag is always remembered.
+test('1.3.9: a drag is saved even when an old Remember Where I Drag It Off value is stored, and nothing writes that setting', async t => {
+  const remember = 'extension.search-engine-select.remember-position';
+  const h = await harness({prefs: {[yCoor]: '200px', [remember]: false}, beforeEvaluate: stubGeometry}); t.after(() => h.close());
+  const root = container(h), handle = h.document.querySelector('#ses-drag-handle');
+  handle.dispatchEvent(new h.w.MouseEvent('mousedown', {button: 0, clientY: 100, bubbles: true}));
+  h.document.dispatchEvent(new h.w.MouseEvent('mousemove', {clientY: 180, bubbles: true}));
+  h.document.dispatchEvent(new h.w.MouseEvent('mouseup', {clientY: 180, bubbles: true}));
+  assert.equal(root.style.top, '280px'); assert.equal(h.prefs.get(yCoor), '280px');
+  assert.equal(h.prefs.get(remember), false, 'the old value is left as it was, only ignored');
+  const fresh = await harness(); t.after(() => fresh.close());
+  assert.equal(fresh.prefs.has(remember), false, 'a new install never gets the retired setting');
+  const source = await readFile(new URL('../src/switcher.js', import.meta.url), 'utf8');
+  assert.ok(!source.includes('remember-position') && !source.includes('rememberPosition'));
+  const prefs = JSON.parse(await readFile(new URL('../preferences.json', import.meta.url), 'utf8'));
+  assert.ok(!prefs.some(p => p.property === remember), 'not in the settings window');
+});
+test('1.3.9: pressing the handle without moving it keeps the saved height, also in a short window', async t => {
+  const h = await harness({prefs: {[yCoor]: '550px'}, beforeEvaluate: stubGeometry}); t.after(() => h.close());
+  const root = container(h), handle = h.document.querySelector('#ses-drag-handle');
+  setHeight(h.w, 400); h.w.dispatchEvent(new h.w.Event('resize')); assert.equal(root.style.top, '350px');
+  handle.dispatchEvent(new h.w.MouseEvent('mousedown', {button: 0, clientY: 100, bubbles: true}));
+  h.document.dispatchEvent(new h.w.MouseEvent('mouseup', {clientY: 100, bubbles: true}));
+  assert.equal(h.prefs.get(yCoor), '550px', 'a click is not a drag');
+  setHeight(h.w, 2000); h.w.dispatchEvent(new h.w.Event('resize')); assert.equal(root.style.top, '550px', 'returns to the saved height');
+});

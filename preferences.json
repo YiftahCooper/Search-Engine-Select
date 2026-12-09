@@ -69,21 +69,6 @@
     ]
   },
   {
-    "property": "extension.search-engine-select.remember-position",
-    "label": "Remember Where I Drag It\nOn: the selector stays at the height you drag it to, also after a restart. Off: a drag lasts until Zen restarts.",
-    "type": "checkbox",
-    "placeholder": false,
-    "defaultValue": true,
-    "conditions": [
-      {
-        "if": {
-          "property": "extension.search-engine-select.enabled",
-          "value": true
-        }
-      }
-    ]
-  },
-  {
     "property": "extension.search-engine-select.open-in-new-tab",
     "label": "Ctrl-Click or Middle-Click Searches in a New Tab\nThe tab opens in the background (Command-click on a Mac). Off: those clicks do nothing.",
     "type": "checkbox",

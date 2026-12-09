@@ -3,3 +3,4 @@ node_modules/
 upstream/
 .publication/
 .backup-scratch/
+__pycache__/

@@ -25,19 +25,24 @@ icon following a typed address, and a redraw still pending when the edit ends
 being dropped, also by Back up and reset invalid settings).
 `readme_screenshots.py preview` checks the settings preview (`src/selector-preview.js`)
 against the real selector on a results page, for each size and colour in light and dark
-Zen: size at rest and pointed at, icon size, background, border and text colours. It also
-checks that the preview hides while the selector is off and that loading twice leaves one
-preview. With `SES_COMPARE_OUT=<folder>` it writes side-by-side pictures there.
-`tools/remember_position_shots.py` photographs Remember Where I Drag It: normal place,
-dragged lower, and after a restart with the setting on (stays) and off (goes back), and
-prints PASS or FAIL for the place after the restart.
+Zen: size at rest and pointed at, icon size, where the icon sits and how much of it the
+button shows, the button's corners, background, border and text colours. It also checks
+that the preview hides while the selector is off and that loading twice leaves one
+preview. With `SES_COMPARE_OUT=<folder>` it writes side-by-side pictures there. Run it
+with `SES_REAL_ICON=Google` (or Bing, DuckDuckGo) too: the local test engine then wears
+that engine's real icon from Zen, so both sides show the same real picture and it also
+checks they do. The test engine's own icon is on plain http, which the settings page
+doesn't load, and a magnifier hid 1.3.8's cut-off icon.
+`tools/remember_position_shots.py` checks that a drag is remembered across a restart,
+for a new install and for a profile with the retired Remember Where I Drag It saved Off
+(ignored, and left as it was), with pictures of each step.
 
 When you change the runtime, bump the version in `src/switcher.js` (header),
 `theme.json` (`version`, `updatedAt`) and `CHANGELOG.md`.
 
 ## Where settings are stored
 
-The four settings that need the selector carry Sine `conditions` on
+The three settings that need the selector carry Sine `conditions` on
 `extension.search-engine-select.enabled`. Sine (upstream `main`, December 2026) runs the
 condition check before the row is appended, so on opening every conditional row shows;
 `syncRows()` in `src/sine-settings.js` applies the condition once the rows exist and on
@@ -69,7 +74,10 @@ loads and before the settings page can draw the menus:
 Limit: a profile whose `y-coor` was reset by hand in `about:config` before updating
 counts as new and gets Automatic.
 
-Settings are Zen preferences under `extension.search-engine-select.*`. The engine list,
+Settings are Zen preferences under `extension.search-engine-select.*`.
+`remember-position` (Remember Where I Drag It) was retired in 1.3.9: nothing reads or
+writes it, and a saved value stays in the profile untouched. A drag always saves
+`y-coor`. The engine list,
 order, overrides and cached custom images are one JSON value in
 `extension.search-engine-select.engines`. Ordinary mod updates keep these preferences.
 
@@ -122,6 +130,17 @@ callbacks from upstream versions cannot be unregistered; a browser restart clear
 The runtime file name introduced in 1.2.1 must stay unchanged.
 
 ## Verification history
+
+- 1.3.9 (December 2026): see the CHANGELOG. The cause of the cut-off preview icon,
+  found by comparing every computed style of the real selector's parts with the
+  preview's: Sine's settings stylesheet gives every `button` `justify-content: center`,
+  and Zen's preferences stylesheet gives `groupbox button` a 5px `border-radius`
+  (`!important`). The real selector's button has `normal` and 0. At rest the button is
+  34px wide (`max-width`) with 40px of content (32px icon, 8px gap before the hidden
+  name), so centring moved the icon 3px left, out of the clipping button. Round 5's
+  check compared sizes and colours but not the icon's position, and its test engine's
+  http icon showed as a magnifier in the preview. The check now compares the icon's
+  place, its visible part and the corners, and can run with a real engine icon.
 
 - 1.3.8 (December 2026): 117 unit tests. In a disposable Zen 1.25.1b (Linux, Sine
   fixture), `readme_screenshots.py preview` passed for Small, Normal and Large with

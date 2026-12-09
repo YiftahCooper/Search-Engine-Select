@@ -7,7 +7,7 @@ retyping.
 ![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
 *A fork of [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select),
-maintained by YiftahCooper. Version 1.3.8.*
+maintained by YiftahCooper. Version 1.3.9.*
 
 ## Features
 
@@ -34,8 +34,9 @@ example), the button steps aside and comes back when the bar closes.
 
 ### Move it
 
-Drag the dotted handle up or down. With **Remember Where I Drag It** on (the default) it
-stays at that height, also after a restart; off, a drag lasts until Zen restarts.
+Drag the dotted handle up or down. It stays at that height, also after you restart Zen.
+(Before version 1.3.9 a setting, Remember Where I Drag It, could make a drag last only
+until a restart. It is gone, and a drag is always remembered.)
 
 ### Size and colours
 
@@ -67,7 +68,7 @@ last two removes the `site:reddit.com` or `filetype:pdf` they added.
 The **Search Engines** list in the settings changes all of this, without touching Zen's
 own search settings:
 
-![The settings: Show the Selector on Search Pages, a preview of the selector at rest and pointed at, in light Zen and in dark Zen, Selector Size, Selector Colours set to Automatic, Remember Where I Drag It, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
+![The settings: Show the Selector on Search Pages, a preview of the selector at rest and pointed at, in light Zen and in dark Zen, Selector Size, Selector Colours set to Automatic, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
 
 - **Order:** drag an engine's dotted handle, or use **Move up** and **Move down**.
 - **Hide:** uncheck an engine to keep it in the list but not in the button.
@@ -91,15 +92,14 @@ downloaded once, made small and saved with your settings, so it works offline.
 
 Settings apply as soon as you change them, except in the engine list: a new or edited
 engine is kept only when you press **Add engine** or **Save engine**. The preview, size,
-colours, dragging and the click setting show only while the selector is on; the engine
-list is always there.
+colours and the click setting show only while the selector is on; the engine list is
+always there.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Show the Selector on Search Pages | Turns the button on or off ([Switch engine](#switch-engine-on-a-results-page)). The engine list keeps your choices. | On |
 | Selector Size | Small, Normal or Large ([Size and colours](#size-and-colours)). | Normal |
 | Selector Colours | Automatic, Dark, Light or AMOLED (Pure Black). | Automatic |
-| Remember Where I Drag It | Keeps the dragged height after a restart ([Move it](#move-it)). | On |
 | Ctrl-Click or Middle-Click Searches in a New Tab | Off: those clicks do nothing. | On |
 | Search Engines | Order, hide, remove, add and edit engines ([Your own engine list](#your-own-engine-list)). | Zen's engines and seven extras |
 

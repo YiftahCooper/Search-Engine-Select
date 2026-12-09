@@ -5,7 +5,7 @@ function mountSineSettings() {
   // shows these rows even when the selector is off. Apply the condition here too
   // (Sine's own observer does the same after a change).
   const ENABLED = 'extension.search-engine-select.enabled';
-  const DEPENDENT = ['size', 'theme', 'remember-position', 'open-in-new-tab'].map(n => '#extension-search-engine-select-' + n);
+  const DEPENDENT = ['size', 'theme', 'open-in-new-tab'].map(n => '#extension-search-engine-select-' + n);
   const SIZE_ROW = '#extension-search-engine-select-size';
   function syncRows() {
     const on = Services.prefs.getBoolPref(ENABLED, false);

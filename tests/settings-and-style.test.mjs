@@ -21,7 +21,7 @@ test('colours: Automatic is offered first and is the default for new installs', 
 test('1.3.7: no debug switch in the window, and Sine-only description fields are not used', () => {
   assert.equal(pref('debug-mode'), undefined);
   for (const p of prefs) assert.equal(p.description, undefined, `${p.property}: Sine never shows "description"; put it after a line break in the label`);
-  for (const name of ['size', 'theme', 'remember-position', 'open-in-new-tab'])
+  for (const name of ['size', 'theme', 'open-in-new-tab'])
     assert.deepEqual(pref(name).conditions, [{ if: { property: 'extension.search-engine-select.enabled', value: true } }], name);
 });
 

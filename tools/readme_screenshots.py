@@ -14,7 +14,8 @@ Needs Python with numpy. Run (WSL):
 With no shot names it captures all of them. "editor" and "preview" are checks: they
 print PASS or FAIL for the engine editor's icon preview and for the settings' live
 selector preview against the real selector (with SES_COMPARE_OUT=<folder>, "preview"
-also writes side-by-side pictures there). --full also saves each uncropped
+also writes side-by-side pictures there; with SES_REAL_ICON=Google, or Bing or
+DuckDuckGo, the test engine wears that engine's real icon from Zen, so both show it). --full also saves each uncropped
 screen to .backup-scratch/shots/. ZENSHOT_DISPLAY picks the private screen
 (default 127.0.0.1:95).
 """
@@ -219,9 +220,14 @@ def dialog_rect(js, part):
       }
       await sleep(400);
       const f = arguments[0] === 'top' ? null : d.querySelector('#ses-engine-manager form').getBoundingClientRect();
+      // The list's end, or the last engine row that is fully on screen (never crop through a row).
+      const limit = Math.min(box.bottom, cw.innerHeight) - 2;
       const list = d.querySelector('#ses-engine-manager .ses-manager-list').getBoundingClientRect();
+      const rows = [...d.querySelectorAll('#ses-engine-manager .ses-manager-row')].map(r => r.getBoundingClientRect().bottom);
+      // (The caller adds a 12px margin below; at a row, end at the row.)
+      const end = list.bottom <= limit ? list.bottom : Math.max(...rows.filter(b => b <= limit - 12)) - 12;
       return {x: sx + box.left, y: sy + box.top, w: box.width, h: box.height, fy: f && sy + f.top, fb: f && sy + f.bottom,
-              lb: sy + list.bottom};''', part)
+              lb: sy + end};''', part)
 
 
 def settings(s, js, full):
@@ -338,11 +344,19 @@ def editor(s, js, full):
 # or forced the other way, must equal the row of the scheme it is in. Prints PASS or
 # FAIL, and with SES_COMPARE_OUT set writes one picture per colour there: the real
 # selector (at rest, pointed at) beside the preview, a row per size.
+# Where the icon sits in the selector and how much of it the button shows (the
+# button clips its content): 1.3.8's preview centred the icon at rest and cut off
+# 3px of it, while sizes and colours still matched.
+ICON_GEOMETRY = r"""const half = v => Math.round(v * 2) / 2, ir = img.getBoundingClientRect(), br = sel.getBoundingClientRect();
+  const geometry = {iconAt: [half(ir.left - r.left), half(ir.top - r.top)],
+    iconSeen: [half(Math.min(ir.right, br.right) - Math.max(ir.left, br.left)), half(Math.min(ir.bottom, br.bottom) - Math.max(ir.top, br.top))],
+    radius: W.getComputedStyle(sel).borderTopLeftRadius};"""
 REAL = r"""const c = C(), sel = c.querySelector('#ses-engine-select'), span = sel.querySelector('span'), img = sel.querySelector('img');
-  const r = c.getBoundingClientRect(), cs = getComputedStyle(c);
+  const r = c.getBoundingClientRect(), cs = getComputedStyle(c), W = window;
+  """ + ICON_GEOMETRY + r"""
   return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
           colours: [cs.backgroundColor, cs.borderTopColor, getComputedStyle(span).color], name: span.textContent,
-          at: [r.left, r.top, r.width, r.height]};"""
+          iconSrc: img.currentSrc, iconLoaded: img.complete && img.naturalWidth > 0, ...geometry, at: [r.left, r.top, r.width, r.height]};"""
 DRAWN = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = doc.defaultView;
   const sx = cw.mozInnerScreenX - window.mozInnerScreenX, sy = cw.mozInnerScreenY - window.mozInnerScreenY;
   const root = doc.getElementById('ses-selector-preview');
@@ -352,9 +366,11 @@ DRAWN = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = 
   for (const g of root.querySelectorAll('.ses-preview-scheme')) {
     const all = [...g.querySelectorAll('.ses-preview-selector')].map(c => {
       const sel = c.querySelector('.ses-preview-engine'), span = sel.querySelector('span'), img = sel.querySelector('img');
-      const r = c.getBoundingClientRect(), cs = cw.getComputedStyle(c);
+      const r = c.getBoundingClientRect(), cs = cw.getComputedStyle(c), W = cw;
+      """ + ICON_GEOMETRY + r"""
       return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
-              colours: [cs.backgroundColor, cs.borderTopColor, cw.getComputedStyle(span).color], name: span.textContent};
+              colours: [cs.backgroundColor, cs.borderTopColor, cw.getComputedStyle(span).color], name: span.textContent,
+              iconSrc: img.currentSrc || img.src, iconLoaded: img.complete && img.naturalWidth > 0, ...geometry};
     });
     const label = g.querySelector('.ses-preview-scheme-label');
     groups[g.dataset.scheme] = {rest: all[0], hover: all[1], shown: seen(g), label: seen(label) ? label.textContent : null};
@@ -377,10 +393,38 @@ BOUNDS = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument;
             selector: [r.left, r.right, r.top, r.bottom].map(Math.round), page: [p.left, p.right, p.top, p.bottom].map(Math.round),
             name: c.querySelector('span').textContent};
   });"""
+# Compared between the real selector and the preview. iconSrc: both show the same
+# picture; only with SES_REAL_ICON, where both load one real icon (see real_icon()),
+# and then each side must also have loaded exactly that icon (not a fallback).
+COMPARED = ('size', 'icon', 'iconAt', 'iconSeen', 'radius', 'colours', 'name', 'iconSrc')
+SHOWN = ('size', 'icon', 'iconAt', 'iconSeen', 'radius', 'colours')
 COLOUR_NAMES = {'auto': 'Automatic', 'dark': 'Dark', 'light': 'Light', 'amoled': 'AMOLED (Pure Black)'}
 
 
+def real_icon(js, name):
+    """Give the local test engine a real engine's icon: the bytes Zen ships for
+    that engine (Google, Bing, DuckDuckGo), as a data: address, so the real
+    selector and the preview load the same real picture. (The test engine's own
+    plain-http icon is one the settings page doesn't load, so without this the
+    preview showed a magnifier; and an icon that fills its square is what shows a
+    clipped edge.) Returns the blob's type and size, and the icon address the
+    engine now gives, which both sides must show."""
+    return js(r"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
+      const all = await ss.getVisibleEngines(), source = all.find(e => e.name === arguments[0]), ex = all.find(e => e.name === 'Example Search');
+      const blob = await (await fetch(await source.getIconURL(32))).blob();
+      const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+      await ex.changeIcon(data); await sleep(500);
+      const page = gBrowser.tabs.find(t => t.linkedBrowser?.currentURI?.spec.includes('/search?q='));
+      gBrowser.selectedTab = page; gBrowser.reloadTab(page); await until(() => !page.hasAttribute('busy')); await sleep(1500);
+      return [blob.type, blob.size, await ex.getIconURL(32)];""", name)
+
+
 def preview(s, js, full):
+    icon = os.environ.get('SES_REAL_ICON')
+    expected_icon = None
+    if icon:
+        kind, size, expected_icon = real_icon(js, icon)
+        print(f"real icon: {icon}'s", [kind, size, expected_icon[:40]], flush=True)
     print('default engine:', js(r"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
            const ex = (await ss.getVisibleEngines()).find(e => e.name === 'Example Search');
            await ss.setDefault(ex, ss.CHANGE_REASON?.UNKNOWN ?? 0); await sleep(500); return (await ss.getDefault()).name;"""), flush=True)
@@ -424,16 +468,19 @@ def preview(s, js, full):
                 == ([True, True, 'In light Zen', 'In dark Zen'] if theme == 'auto' else [True, False, None, None]))
             for state, real in (('at rest', rest), ('pointed at', hover)):
                 got = groups and groups[want]['rest' if state == 'at rest' else 'hover']
-                ok = bool(got) and all(got[k] == real[k] for k in ('size', 'icon', 'colours', 'name')) and drawn['aboveSize'] and layout
+                ok = bool(got) and all(got[k] == real[k] for k in COMPARED if icon or k != 'iconSrc') and drawn['aboveSize'] and layout
+                if icon:
+                    ok = ok and real['iconLoaded'] and got['iconLoaded'] and real['iconSrc'] == expected_icon
                 print(('PASS ' if ok else 'FAIL ') + f"{COLOUR_NAMES[theme]} in {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}, {size}, {state}"
                       + (f", against the preview's {want} row" if theme == 'auto' else '') + ':',
-                      'real', {k: real[k] for k in ('size', 'icon', 'colours')}, 'preview', got and {k: got[k] for k in ('size', 'icon', 'colours')},
+                      'real', {k: real[k] for k in SHOWN}, 'preview', got and {k: got[k] for k in SHOWN},
                       '' if layout else f'rows {groups and {k: (v["shown"], v["label"]) for k, v in groups.items()}}', flush=True)
             rows.append((size, tag))
         if out_dir:
             name = f"{theme}-{'dark' if dark else 'light'}-zen" if zen == 2 else f"{theme}-{'dark' if dark else 'light'}-system-zen-set-{'dark' if zen == 0 else 'light'}"
-            compose(rows, Path(out_dir) / f"ses-preview-vs-real-{name}.png",
-                    f"Selector Colours: {COLOUR_NAMES[theme]}, {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}")
+            compose(rows, Path(out_dir) / f"ses-preview-vs-real-{icon.lower() + '-icon-' if icon else ''}{name}.png",
+                    f"Selector Colours: {COLOUR_NAMES[theme]}, {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}"
+                    + (f" ({icon}'s icon)" if icon else ''))
     # A long engine name at Large, pointed at, fits its strip, with the sidebar on either side.
     js(f"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
       if (!(await ss.getVisibleEngines()).some(e => e.name === '{LONG_NAME}'))
