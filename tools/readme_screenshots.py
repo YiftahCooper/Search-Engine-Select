@@ -356,7 +356,7 @@ REAL = r"""const c = C(), sel = c.querySelector('#ses-engine-select'), span = se
   """ + ICON_GEOMETRY + r"""
   return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
           colours: [cs.backgroundColor, cs.borderTopColor, getComputedStyle(span).color], name: span.textContent,
-          iconSrc: img.currentSrc.slice(0, 120), ...geometry, at: [r.left, r.top, r.width, r.height]};"""
+          iconSrc: img.currentSrc, iconLoaded: img.complete && img.naturalWidth > 0, ...geometry, at: [r.left, r.top, r.width, r.height]};"""
 DRAWN = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = doc.defaultView;
   const sx = cw.mozInnerScreenX - window.mozInnerScreenX, sy = cw.mozInnerScreenY - window.mozInnerScreenY;
   const root = doc.getElementById('ses-selector-preview');
@@ -370,7 +370,7 @@ DRAWN = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument, cw = 
       """ + ICON_GEOMETRY + r"""
       return {size: [Math.round(r.width * 2) / 2, Math.round(r.height * 2) / 2], icon: Math.round(img.getBoundingClientRect().width * 2) / 2,
               colours: [cs.backgroundColor, cs.borderTopColor, cw.getComputedStyle(span).color], name: span.textContent,
-              iconSrc: (img.currentSrc || img.src).slice(0, 120), ...geometry};
+              iconSrc: img.currentSrc || img.src, iconLoaded: img.complete && img.naturalWidth > 0, ...geometry};
     });
     const label = g.querySelector('.ses-preview-scheme-label');
     groups[g.dataset.scheme] = {rest: all[0], hover: all[1], shown: seen(g), label: seen(label) ? label.textContent : null};
@@ -394,7 +394,8 @@ BOUNDS = r"""const doc = window.__sesShotTab.linkedBrowser.contentDocument;
             name: c.querySelector('span').textContent};
   });"""
 # Compared between the real selector and the preview. iconSrc: both show the same
-# picture; only with SES_REAL_ICON, where both load one real icon (see real_icon()).
+# picture; only with SES_REAL_ICON, where both load one real icon (see real_icon()),
+# and then each side must also have loaded exactly that icon (not a fallback).
 COMPARED = ('size', 'icon', 'iconAt', 'iconSeen', 'radius', 'colours', 'name', 'iconSrc')
 SHOWN = ('size', 'icon', 'iconAt', 'iconSeen', 'radius', 'colours')
 COLOUR_NAMES = {'auto': 'Automatic', 'dark': 'Dark', 'light': 'Light', 'amoled': 'AMOLED (Pure Black)'}
@@ -406,7 +407,8 @@ def real_icon(js, name):
     selector and the preview load the same real picture. (The test engine's own
     plain-http icon is one the settings page doesn't load, so without this the
     preview showed a magnifier; and an icon that fills its square is what shows a
-    clipped edge.) Returns the address's start."""
+    clipped edge.) Returns the blob's type and size, and the icon address the
+    engine now gives, which both sides must show."""
     return js(r"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
       const all = await ss.getVisibleEngines(), source = all.find(e => e.name === arguments[0]), ex = all.find(e => e.name === 'Example Search');
       const blob = await (await fetch(await source.getIconURL(32))).blob();
@@ -414,13 +416,15 @@ def real_icon(js, name):
       await ex.changeIcon(data); await sleep(500);
       const page = gBrowser.tabs.find(t => t.linkedBrowser?.currentURI?.spec.includes('/search?q='));
       gBrowser.selectedTab = page; gBrowser.reloadTab(page); await until(() => !page.hasAttribute('busy')); await sleep(1500);
-      return [blob.type, blob.size, (await ex.getIconURL(32)).slice(0, 40)];""", name)
+      return [blob.type, blob.size, await ex.getIconURL(32)];""", name)
 
 
 def preview(s, js, full):
     icon = os.environ.get('SES_REAL_ICON')
+    expected_icon = None
     if icon:
-        print(f"real icon: {icon}'s", real_icon(js, icon), flush=True)
+        kind, size, expected_icon = real_icon(js, icon)
+        print(f"real icon: {icon}'s", [kind, size, expected_icon[:40]], flush=True)
     print('default engine:', js(r"""const ss = (await ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs')).SearchService;
            const ex = (await ss.getVisibleEngines()).find(e => e.name === 'Example Search');
            await ss.setDefault(ex, ss.CHANGE_REASON?.UNKNOWN ?? 0); await sleep(500); return (await ss.getDefault()).name;"""), flush=True)
@@ -465,6 +469,8 @@ def preview(s, js, full):
             for state, real in (('at rest', rest), ('pointed at', hover)):
                 got = groups and groups[want]['rest' if state == 'at rest' else 'hover']
                 ok = bool(got) and all(got[k] == real[k] for k in COMPARED if icon or k != 'iconSrc') and drawn['aboveSize'] and layout
+                if icon:
+                    ok = ok and real['iconLoaded'] and got['iconLoaded'] and real['iconSrc'] == expected_icon
                 print(('PASS ' if ok else 'FAIL ') + f"{COLOUR_NAMES[theme]} in {'dark' if dark else 'light'} system{ZEN_SCHEME[zen]}, {size}, {state}"
                       + (f", against the preview's {want} row" if theme == 'auto' else '') + ':',
                       'real', {k: real[k] for k in SHOWN}, 'preview', got and {k: got[k] for k in SHOWN},

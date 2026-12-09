@@ -16,6 +16,9 @@ Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history a
 - **Remember Where I Drag It** is gone: a dragged selector always stays at that height,
   also after a restart (what the setting's default did). If you had turned it off, that
   saved choice is now ignored; it is left as it was, not deleted.
+- Pressing the selector's drag handle without moving it no longer saves a new height.
+  Before, in a window too short for your saved height, such a click saved the lower
+  height the selector had moved to so it fits.
 
 ## 1.3.8 (9 December 2026)
 

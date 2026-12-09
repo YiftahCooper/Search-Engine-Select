@@ -59,7 +59,10 @@ def run(s, base, tag):
     tops, pictures = [], []
 
     def start(profile=None):
-        z = s.zen(f'ses-remember-{tag}', mods=[rs.REPO], prefs=prefs, **({'profile': profile} if profile else {}))
+        # The old Off value is seeded on the first launch only: the launcher rewrites
+        # user.js on a restart, so seeding it again would hide a runtime that changed it.
+        z = s.zen(f'ses-remember-{tag}', mods=[rs.REPO], prefs=rs.PREFS if profile else prefs,
+                  **({'profile': profile} if profile else {}))
         z.ready()
         rs.ZEN[:] = [z]
         s.fit(z)
@@ -92,16 +95,21 @@ def run(s, base, tag):
     js('await sleep(900); return 1;')
     shot(js, '2-dragged', 'Dragged lower')
     stored = js("return Services.prefs.getStringPref('extension.search-engine-select.y-coor', '(none)');")
+    read_retired = f"const P = Services.prefs; return P.getPrefType('{RETIRED}') ? P.getBoolPref('{RETIRED}') : '(none)';"
+    retired_after_drag = js(read_retired)
     profile = z.profile
     z.close(graceful=True)
     z, js = start(profile)
     shot(js, '3-after-restart', 'After a restart')
-    retired = js(f"const P = Services.prefs; return P.getPrefType('{RETIRED}') ? P.getBoolPref('{RETIRED}') : '(none)';")
+    retired = js(read_retired)
     z.close(graceful=True)
     shutil.rmtree(profile, ignore_errors=True)
     sheet(pictures, OUT / f'remember-{tag}.png')
-    ok = abs(tops[2] - tops[1]) <= 1 and tops[1] - tops[0] > DRAG / 2 and retired == (False if tag == 'old-off' else '(none)')
-    print(('PASS ' if ok else 'FAIL ') + f"a drag is remembered ({tag}): tops {tops}, stored y-coor {stored}, retired setting {retired}", flush=True)
+    expected = False if tag == 'old-off' else '(none)'
+    ok = (abs(tops[2] - tops[1]) <= 1 and tops[1] - tops[0] > DRAG / 2
+          and retired_after_drag == expected and retired == expected)
+    print(('PASS ' if ok else 'FAIL ') + f"a drag is remembered ({tag}): tops {tops}, stored y-coor {stored}, "
+          f"retired setting after the drag {retired_after_drag}, after the restart {retired}", flush=True)
 
 
 def main():
