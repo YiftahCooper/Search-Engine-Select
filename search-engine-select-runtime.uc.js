@@ -3,7 +3,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.8
+// @version         1.3.9
 // @lastUpdated     2026-12-09
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -169,19 +169,14 @@
     static MOD_NAME = "SearchEngineSelect";
     static DEBUG_MODE = "extension.search-engine-select.debug-mode";
     static ENABLED = "extension.search-engine-select.enabled";
-    static REMEMBER_POSITION = "extension.search-engine-select.remember-position";
     static Y_COOR = "extension.search-engine-select.y-coor";
     static defaultValues = {
       [SearchEngineSelectPREFS.DEBUG_MODE]: !1,
       [SearchEngineSelectPREFS.ENABLED]: !0,
-      [SearchEngineSelectPREFS.REMEMBER_POSITION]: !0,
       [SearchEngineSelectPREFS.Y_COOR]: "60%"
     };
     static get enabled() {
       return this.getPref(this.ENABLED);
-    }
-    static get rememberPosition() {
-      return this.getPref(this.REMEMBER_POSITION);
     }
     static get yCoor() {
       return this.getPref(this.Y_COOR);
@@ -869,7 +864,7 @@ function mountSineSettings() {
   // shows these rows even when the selector is off. Apply the condition here too
   // (Sine's own observer does the same after a change).
   const ENABLED = 'extension.search-engine-select.enabled';
-  const DEPENDENT = ['size', 'theme', 'remember-position', 'open-in-new-tab'].map(n => '#extension-search-engine-select-' + n);
+  const DEPENDENT = ['size', 'theme', 'open-in-new-tab'].map(n => '#extension-search-engine-select-' + n);
   const SIZE_ROW = '#extension-search-engine-select-size';
   function syncRows() {
     const on = Services.prefs.getBoolPref(ENABLED, false);
@@ -1307,8 +1302,10 @@ function mountSineSettings() {
     stopDrag() {
       if (!this._isDragging)
         return;
-      if (this._isDragging = !1, this._container.classList.remove("is-dragging"), this._dragHandle.style.cursor = "grab", this._preferredTop = this._container.style.top, PREFS2.rememberPosition)
-        PREFS2.yCoor = this._container.style.top;
+      this._isDragging = !1, this._container.classList.remove("is-dragging"), this._dragHandle.style.cursor = "grab", this._preferredTop = this._container.style.top;
+      // A drag is always remembered, also after a restart (1.3.9 retired the
+      // Remember Where I Drag It setting; an old saved Off value is ignored).
+      PREFS2.yCoor = this._container.style.top;
       document.removeEventListener("mousemove", this._boundListeners.doDrag), document.removeEventListener("mouseup", this._boundListeners.stopDrag);
     },
     attachEventListeners() {

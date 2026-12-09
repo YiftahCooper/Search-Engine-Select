@@ -427,9 +427,14 @@
     top: 50% !important;
     pointer-events: none;
   }
-  /* The settings page gives buttons a minimum size and a bold font; the real
-     selector's button has neither. */
-  .ses-preview-engine { min-width: 0; min-height: 0; font-size: 13.3333px; font-weight: normal; }
+  /* The settings page gives buttons a minimum size, a bold font, centred content
+     and rounded corners; the real selector's button has none of them. Centred
+     content shifted the icon 3px out of the button at rest (34px wide, 40px of
+     icon and gap), cutting off its edge; the rounded corners clipped its corners. */
+  .ses-preview-engine {
+    min-width: 0; min-height: 0; font-size: 13.3333px; font-weight: normal;
+    justify-content: normal; border-radius: 0 !important;
+  }
   .ses-preview-selector.options-visible .ses-preview-engine { min-width: 30px; }
 }
 #ses-selector-preview[hidden] { display: none !important; }

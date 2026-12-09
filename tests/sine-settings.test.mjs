@@ -54,13 +54,13 @@ test('rows that need the selector are hidden on opening while it is off, and fol
   const h=await harness({settings:true,prefs:{[enabled]:false}});t.after(()=>h.close());
   const content=h.document.querySelector('.sineItemPreferenceDialogContent');
   // Sine adds its rows after building the card, with every row showing.
-  const ids=['enabled','size','theme','remember-position','open-in-new-tab'].map(n=>'extension-search-engine-select-'+n);
+  const ids=['enabled','size','theme','open-in-new-tab'].map(n=>'extension-search-engine-select-'+n);
   for(const id of ids){const row=h.document.createElement('hbox');row.id=id;row.style.display='flex';content.append(row);}
   await tick();await tick();
   const shown=()=>ids.map(id=>h.document.getElementById(id).style.display);
-  assert.deepEqual(shown(),['flex','none','none','none','none']);
-  h.put(enabled,true);assert.deepEqual(shown(),['flex','flex','flex','flex','flex']);
-  h.put(enabled,false);assert.deepEqual(shown(),['flex','none','none','none','none']);
+  assert.deepEqual(shown(),['flex','none','none','none']);
+  h.put(enabled,true);assert.deepEqual(shown(),['flex','flex','flex','flex']);
+  h.put(enabled,false);assert.deepEqual(shown(),['flex','none','none','none']);
   h.unload();assert.equal(h.observerCount(),0);
 });
 
@@ -106,6 +106,22 @@ test('for Automatic colours the preview draws the selector both in a light and i
   const source=readFileSync(new URL('../src/selector-preview.js',import.meta.url),'utf8');
   for(const gone of ['matchMedia','colorScheme','addObserver','zen.view.window.scheme','addEventListener']) assert.ok(!source.includes(gone),gone);
   h.unload();assert.equal(h.observerCount(),0);
+});
+
+test('the preview engine button undoes the settings page\'s centred content and rounded corners (icon cut off at rest in 1.3.8)',()=>{
+  // Sine's settings give every button justify-content: center, and Zen's give it
+  // rounded corners (!important). At rest the button is 34px wide around 40px of
+  // icon and gap, so centring moved the icon 3px out of view; the real selector's
+  // button starts its icon at its edge and has square corners.
+  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+  const block=css.slice(css.indexOf('#ses-selector-preview {'));
+  const rule=block.slice(block.indexOf('.ses-preview-engine {'));
+  const body=rule.slice(0,rule.indexOf('}'));
+  assert.match(body,/justify-content: normal;/);
+  assert.match(body,/border-radius: 0 !important;/);
+  // The real selector's button sets neither, so the preview keeps its defaults.
+  const shared=css.slice(css.indexOf('#ses-engine-select, .ses-preview-engine {'));
+  assert.ok(!/justify-content|border-radius/.test(shared.slice(0,shared.indexOf('img {'))));
 });
 
 test('the selector preview loads no engine icon while the settings are closed or the selector is off',async t=>{

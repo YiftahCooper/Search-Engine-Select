@@ -3,6 +3,20 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.9 (9 December 2026)
+
+- The settings preview showed the engine's icon cut off at its edge at rest (most
+  visible with Google's icon in the dark row), while the real selector shows the whole
+  icon. The settings page centres the content of every button and rounds its corners;
+  the selector's button, 34px wide at rest around 40px of icon and space, then showed
+  the icon 3px out of place, and its corners rounded the icon's. The preview now undoes
+  both, like the other settings-page styles it already reset. Checked against the real
+  selector in a disposable Zen 1.25.1b with Google's own icon: the icon's place and the
+  part of it shown now match too, for every size and colour, at rest and pointed at.
+- **Remember Where I Drag It** is gone: a dragged selector always stays at that height,
+  also after a restart (what the setting's default did). If you had turned it off, that
+  saved choice is now ignored; it is left as it was, not deleted.
+
 ## 1.3.8 (9 December 2026)
 
 - The settings show a live preview of the selector above **Selector Size**: at its real

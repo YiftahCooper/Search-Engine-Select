@@ -1,7 +1,12 @@
-"""Pictures of Remember Where I Drag It: the selector at its normal place, dragged
-lower, and after a restart with the setting on (it stays) and off (it goes back).
+"""A dragged selector stays where it was dragged, also after a restart. Pictures and
+a check: the selector at its normal place, dragged lower, and after a restart.
 
-Runs two disposable Zens one after the other (one per setting), each restarted once
+Since 1.3.9 there is no Remember Where I Drag It setting: a drag is always
+remembered. Two cases: a new install ("new", no saved setting), and an earlier
+install where the retired setting was saved Off ("old-off": the old value must be
+ignored and left as it was, never rewritten). Both must keep the dragged height.
+
+Runs two disposable Zens one after the other (one per case), each restarted once
 with the same disposable profile, on a private Xvfb screen, using zenshot.py and
 zenprobe.py from the Zen-Mods repository and the fictional search engine of
 readme_screenshots.py. Never touches any other Zen profile. Run (WSL):
@@ -9,7 +14,7 @@ readme_screenshots.py. Never touches any other Zen profile. Run (WSL):
     ZENSHOT_TOOLS=<Zen-Mods>/development/tools SES_REMEMBER_OUT=<folder> \
         python3 tools/remember_position_shots.py
 
-Writes remember-<on|off>-<step>.png and one sheet per setting (remember-<on|off>.png)
+Writes remember-<new|old-off>-<step>.png and one sheet per case (remember-<case>.png)
 to SES_REMEMBER_OUT (default .backup-scratch/shots/), and prints the selector's top
 at each step with PASS or FAIL for the expected place after the restart.
 """
@@ -45,9 +50,11 @@ def sheet(paths, out, gap=24):
     print(f'{out.name} {img.width}x{img.height}', flush=True)
 
 
-def run(s, base, remember):
-    tag = 'on' if remember else 'off'
-    prefs = {**rs.PREFS, 'extension.search-engine-select.remember-position': remember}
+RETIRED = 'extension.search-engine-select.remember-position'
+
+
+def run(s, base, tag):
+    prefs = {**rs.PREFS, **({RETIRED: False} if tag == 'old-off' else {})}
     crop = (1280 - 220, 0, 220, 800)
     tops, pictures = [], []
 
@@ -88,13 +95,13 @@ def run(s, base, remember):
     profile = z.profile
     z.close(graceful=True)
     z, js = start(profile)
-    shot(js, '3-after-restart', f"After a restart ({'On' if remember else 'Off'})")
+    shot(js, '3-after-restart', 'After a restart')
+    retired = js(f"const P = Services.prefs; return P.getPrefType('{RETIRED}') ? P.getBoolPref('{RETIRED}') : '(none)';")
     z.close(graceful=True)
     shutil.rmtree(profile, ignore_errors=True)
     sheet(pictures, OUT / f'remember-{tag}.png')
-    want = tops[1] if remember else tops[0]
-    ok = abs(tops[2] - want) <= 1 and tops[1] - tops[0] > DRAG / 2
-    print(('PASS ' if ok else 'FAIL ') + f"Remember Where I Drag It {tag}: tops {tops}, stored y-coor {stored}", flush=True)
+    ok = abs(tops[2] - tops[1]) <= 1 and tops[1] - tops[0] > DRAG / 2 and retired == (False if tag == 'old-off' else '(none)')
+    print(('PASS ' if ok else 'FAIL ') + f"a drag is remembered ({tag}): tops {tops}, stored y-coor {stored}, retired setting {retired}", flush=True)
 
 
 def main():
@@ -105,8 +112,8 @@ def main():
     base = f'http://127.0.0.1:{srv.server_address[1]}'
     display = os.environ.get('ZENSHOT_DISPLAY', '127.0.0.1:95')
     with rs.Screen(size=(1280, 800), scale=2, display=display) as s:
-        for remember in (True, False):
-            run(s, base, remember)
+        for tag in ('new', 'old-off'):
+            run(s, base, tag)
     srv.shutdown()
 
 
