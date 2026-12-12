@@ -7,7 +7,7 @@ retyping.
 ![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
 *A fork of [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select),
-maintained by YiftahCooper. Version 1.3.11.*
+maintained by YiftahCooper. Version 1.3.12.*
 
 ## Features
 
@@ -23,9 +23,10 @@ icon. Point at it to see the engine's name. Press Escape to close the list.
 - **Click** an engine to search there in the same tab. If you are on a pinned tab,
   Zen may open the new website in another tab to keep your pin in place.
 - **Ctrl-click** (Command-click on a Mac) or **middle-click** to search in a background
-  tab. **Ctrl-Click or Middle-Click Searches in a New Tab** (on by default) turns these
-  clicks off.
+  tab. If the page is in a container, the new tab uses the same container.
+  Turn off **Ctrl-Click or Middle-Click Searches in a New Tab** to ignore those clicks.
 - **Alt-click** to search in Glance (Zen's preview window that floats over the page).
+  If you're already in Glance, the search replaces the page in that preview.
 
 Your words carry over exactly, other alphabets and symbols such as `&` included.
 In split view and Glance, the button follows the active page. While Zen's floating
@@ -73,7 +74,8 @@ own search settings:
 ![The settings: Show the Selector on Search Pages, a preview of the selector at rest and pointed at, in light Zen and in dark Zen, Selector Size, Selector Colours set to Automatic, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
 
 - **Order:** drag an engine's dotted handle, or use **Move up** and **Move down**.
-- **Hide:** uncheck an engine to keep it in the list but not in the button.
+- **Hide:** uncheck an engine to keep it in the list but take it off the button.
+  If you hide every engine, the button disappears until you check one again.
 - **Remove:** takes it out of the list. Zen's engines and the seven extra ones can be
   brought back under **Removed Engines**. One you added yourself is gone for good, so
   uncheck it instead if you may want it again.

@@ -2,7 +2,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.11
+// @version         1.3.12
 // @lastUpdated     2026-12-12
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -219,11 +219,14 @@
   async function openLink(url, where) {
     if (!url)
       return !1;
+    // A new tab (including a search redirected out of a pin) should keep
+    // the search page's container, like following a link on that page.
+    const userContextId = gBrowser.selectedTab?.userContextId;
     switch (where) {
       case "current tab":
-        return openTrustedLinkIn(url, "current"), !0;
+        return openTrustedLinkIn(url, "current", { userContextId }), !0;
       case "background tab":
-        return openTrustedLinkIn(url, "tab", { inBackground: !0, relatedToCurrent: !0 }), !0;
+        return openTrustedLinkIn(url, "tab", { inBackground: !0, relatedToCurrent: !0, userContextId }), !0;
       case "glance": {
         let manager = window.gZenGlanceManager;
         if (manager?.openGlance)
@@ -247,7 +250,7 @@
       default:
         break;
     }
-    return openTrustedLinkIn(url, "tab"), !1;
+    return openTrustedLinkIn(url, "tab", { userContextId }), !1;
   }
 
   // search-engine-select/index.js
@@ -286,6 +289,8 @@
         if (generation !== this._generation || this._disposed || !PREFS2.enabled) return;
         this.createUI();
         this.attachEventListeners();
+        await this.populateEngineList();
+        if (generation !== this._generation || !this._container) return;
         this.updateSwitcherVisibility();
         this._retryCount = 0;
       })().catch(error => {
@@ -359,7 +364,7 @@
     },
     updateSwitcherVisibility() {
       this._currentSearchInfo = this.matchUrl(gBrowser.selectedBrowser.currentURI.spec);
-      if (this._currentSearchInfo) this._show();
+      if (this._currentSearchInfo && this._engineOptions?.childElementCount) this._show();
       else this._hide();
     },
     _show() {
@@ -475,7 +480,8 @@
       }
       if (newTabGesture)
         where = "background tab";
-      else if (event.button === 0 && event.altKey)
+      // Zen only opens one Glance. Inside it, change the preview's search.
+      else if (event.button === 0 && event.altKey && !gBrowser.selectedTab?.hasAttribute("zen-glance-tab"))
         where = "glance";
       else if (event.button === 0)
         where = "current tab";
@@ -588,7 +594,7 @@
     `);
       // Set as a property: the preference is never interpolated into markup.
       container.style.top = this._preferredTop;
-      this._container = container, this._engineSelect = container.querySelector("#ses-engine-select"), this._dragHandle = container.querySelector("#ses-drag-handle"), this._engineOptions = container.querySelector("#ses-engine-options"), document.documentElement.append(this._container), this.populateEngineList();
+      this._container = container, this._engineSelect = container.querySelector("#ses-engine-select"), this._dragHandle = container.querySelector("#ses-drag-handle"), this._engineOptions = container.querySelector("#ses-engine-options"), document.documentElement.append(this._container);
       container.addEventListener('focusout', event => {
         if (!container.contains(event.relatedTarget)) this.hideOptionsOnClickOutside();
       });
@@ -672,7 +678,10 @@
         }
       }, this._boundListeners.onTabClose = () => {
         this.updatePosition(), this.schedulePosition();
-      }, this._resizeObserver = new ResizeObserver(() => this.updatePosition()), this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.addEventListener("resize", this._boundListeners.onResize);
+      };
+      // Expanding Glance resizes the browser but need not select another tab.
+      this._resizeObserver = new ResizeObserver(() => this.handleSplitOrGlance());
+      this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.addEventListener("resize", this._boundListeners.onResize);
     },
     removeEventListeners() {
       window.removeEventListener("blur", this._boundListeners.cancelDrag);

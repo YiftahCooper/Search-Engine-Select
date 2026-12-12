@@ -27,10 +27,12 @@ test('filtered Google presets strip only their own query wrapper when switching 
 test('Ctrl-click and middle-click open once in a background tab; the live toggle disables both gestures', async t => {
   const h=await harness();t.after(()=>h.close());
   const google=byName(h,'Google');
+  h.w.gBrowser.selectedTab.userContextId=3;
   for(const input of [{button:0,ctrlKey:true},{button:1}]) {
     google.dispatchEvent(new h.w.MouseEvent('mousedown',{...input,bubbles:true}));
     google.dispatchEvent(new h.w.MouseEvent(input.button?'auxclick':'click',{...input,detail:1,bubbles:true})); await settle();
     assert.equal(h.navigations.at(-1)[1],'tab');assert.equal(h.navigations.at(-1)[2].inBackground,true);
+    assert.equal(h.navigations.at(-1)[2].userContextId,3);
   }
   assert.equal(h.navigations.length,2);
   h.put('extension.search-engine-select.open-in-new-tab',false);
@@ -38,6 +40,7 @@ test('Ctrl-click and middle-click open once in a background tab; the live toggle
   google.dispatchEvent(new h.w.MouseEvent('mousedown',{button:1,bubbles:true}));await settle();
   assert.equal(h.navigations.length,2);
   google.click();await settle();assert.equal(h.navigations.at(-1)[1],'current');
+  assert.equal(h.navigations.at(-1)[2].userContextId,3);
 });
 
 test('modified click can duplicate the current search in a new tab', async t=>{

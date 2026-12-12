@@ -3,7 +3,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.11
+// @version         1.3.12
 // @lastUpdated     2026-12-12
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -368,14 +368,18 @@ function configuredEngine(item) {
 function orderedEngines(installed, settings) {
   const overrides = new Map(settings.overrides.map(item => [item.id, item]));
   const engines = [...installed.map(engine => overrides.has(engineKey(engine)) ? configuredEngine(overrides.get(engineKey(engine))) : engine), ...settings.custom.map(configuredEngine)];
-  for (const item of SES_PRESETS) {
+  const rank = new Map(settings.order.map((id, index) => [id, index]));
+  for (const [index, item] of SES_PRESETS.entries()) {
     const id = `custom-preset-${item.id}`;
+    // Edits are stored in custom. Keep each extra in its original position
+    // after user-added engines unless the user explicitly reordered it.
+    if (!rank.has(id)) rank.set(id, settings.order.length + index + 1);
     // Keep existing edited entries and avoid duplicating a browser/custom engine.
     if (!engines.some(engine => engineKey(engine) === id || engine.name.toLowerCase() === item.name.toLowerCase() || engineTemplate(engine) === item.url))
       engines.push(configuredEngine({...item,id}));
   }
-  const rank = new Map(settings.order.map((id, index) => [id, index]));
-  return engines.sort((a, b) => (rank.get(engineKey(a)) ?? Infinity) - (rank.get(engineKey(b)) ?? Infinity));
+  const position = engine => rank.get(engineKey(engine)) ?? settings.order.length;
+  return engines.sort((a, b) => position(a) - position(b));
 }
 async function allSearchEngines(forDetection = false) {
   const installed = await getVisibleEngines();
@@ -569,7 +573,7 @@ function searchUrlMatcher(engine) {
   document.addEventListener('dragend', cancelDrag);
   document.addEventListener('drop', cancelDrag);
   list.addEventListener('dragleave', event => { if (!list.contains(event.relatedTarget)) clearDropIndicator(); });
-  function clearEdit() { editing = null; editingNative=undefined;editRaw = undefined; name.value = ''; url.value = ''; add.textContent = 'Add engine'; cancel.hidden = true; resetIconDraft(); }
+  function clearEdit() { error.textContent = rendered?.error || ''; editing = null; editingNative=undefined;editRaw = undefined; name.value = ''; url.value = ''; add.textContent = 'Add engine'; cancel.hidden = true; resetIconDraft(); }
   cancel.addEventListener('click', clearEdit);
   async function render() {
     cancelDrag();
@@ -582,6 +586,13 @@ function searchUrlMatcher(engine) {
     rendered = state;
     error.textContent = state.error; reset.hidden = !state.error;
     add.disabled = !!state.error || saving || !!previewController;
+    // Rebuilding the rows removes the focused control. Match its replacement
+    // by engine, even when it moved. Don't steal focus from a draft.
+    const focused = document.activeElement;
+    const focusRow = dialog.contains(focused) ? focused.closest('.ses-manager-row') : null;
+    const focusKey = focusRow?.dataset.sesEngine;
+    const focusIndex = focusRow ? [...list.children].indexOf(focusRow) : -1;
+    let restoreFocus;
     list.replaceChildren();
     removedList.replaceChildren();
     const { settings } = state;
@@ -677,6 +688,7 @@ function searchUrlMatcher(engine) {
         control.disabled ||= index + delta < 0 || index + delta >= active.length;
       }
       button('Edit', 'edit', () => {
+        error.textContent = state.error;
         changeDraft();editingNative=engine;
         editing = key; editRaw = state.raw; name.value = engine.name; url.value = engineTemplate(engine);
         iconDraft=[...settings.custom,...settings.overrides].find(item=>item.id===key)?.icon;
@@ -704,7 +716,17 @@ function searchUrlMatcher(engine) {
         if (editing === key) clearEdit();
       }));
       list.append(row);
+      if (key === focusKey) {
+        const same = [...actions.children].find(b => b.dataset.sesAction === focused.dataset.sesAction);
+        restoreFocus = same && !same.disabled ? same : label.querySelector('input');
+      }
     }
+    // After Remove, never leave the next engine's Remove button under Enter.
+    if (!restoreFocus && focusIndex >= 0) {
+      const neighbor = list.children[focusIndex] || list.lastElementChild;
+      restoreFocus = neighbor?.querySelector('input') || (removed.hidden ? name : removedSummary);
+    }
+    restoreFocus?.focus();
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -944,11 +966,14 @@ function mountSineSettings() {
   async function openLink(url, where) {
     if (!url)
       return !1;
+    // A new tab (including a search redirected out of a pin) should keep
+    // the search page's container, like following a link on that page.
+    const userContextId = gBrowser.selectedTab?.userContextId;
     switch (where) {
       case "current tab":
-        return openTrustedLinkIn(url, "current"), !0;
+        return openTrustedLinkIn(url, "current", { userContextId }), !0;
       case "background tab":
-        return openTrustedLinkIn(url, "tab", { inBackground: !0, relatedToCurrent: !0 }), !0;
+        return openTrustedLinkIn(url, "tab", { inBackground: !0, relatedToCurrent: !0, userContextId }), !0;
       case "glance": {
         let manager = window.gZenGlanceManager;
         if (manager?.openGlance)
@@ -972,7 +997,7 @@ function mountSineSettings() {
       default:
         break;
     }
-    return openTrustedLinkIn(url, "tab"), !1;
+    return openTrustedLinkIn(url, "tab", { userContextId }), !1;
   }
 
   // search-engine-select/index.js
@@ -1011,6 +1036,8 @@ function mountSineSettings() {
         if (generation !== this._generation || this._disposed || !PREFS2.enabled) return;
         this.createUI();
         this.attachEventListeners();
+        await this.populateEngineList();
+        if (generation !== this._generation || !this._container) return;
         this.updateSwitcherVisibility();
         this._retryCount = 0;
       })().catch(error => {
@@ -1084,7 +1111,7 @@ function mountSineSettings() {
     },
     updateSwitcherVisibility() {
       this._currentSearchInfo = this.matchUrl(gBrowser.selectedBrowser.currentURI.spec);
-      if (this._currentSearchInfo) this._show();
+      if (this._currentSearchInfo && this._engineOptions?.childElementCount) this._show();
       else this._hide();
     },
     _show() {
@@ -1200,7 +1227,8 @@ function mountSineSettings() {
       }
       if (newTabGesture)
         where = "background tab";
-      else if (event.button === 0 && event.altKey)
+      // Zen only opens one Glance. Inside it, change the preview's search.
+      else if (event.button === 0 && event.altKey && !gBrowser.selectedTab?.hasAttribute("zen-glance-tab"))
         where = "glance";
       else if (event.button === 0)
         where = "current tab";
@@ -1313,7 +1341,7 @@ function mountSineSettings() {
     `);
       // Set as a property: the preference is never interpolated into markup.
       container.style.top = this._preferredTop;
-      this._container = container, this._engineSelect = container.querySelector("#ses-engine-select"), this._dragHandle = container.querySelector("#ses-drag-handle"), this._engineOptions = container.querySelector("#ses-engine-options"), document.documentElement.append(this._container), this.populateEngineList();
+      this._container = container, this._engineSelect = container.querySelector("#ses-engine-select"), this._dragHandle = container.querySelector("#ses-drag-handle"), this._engineOptions = container.querySelector("#ses-engine-options"), document.documentElement.append(this._container);
       container.addEventListener('focusout', event => {
         if (!container.contains(event.relatedTarget)) this.hideOptionsOnClickOutside();
       });
@@ -1397,7 +1425,10 @@ function mountSineSettings() {
         }
       }, this._boundListeners.onTabClose = () => {
         this.updatePosition(), this.schedulePosition();
-      }, this._resizeObserver = new ResizeObserver(() => this.updatePosition()), this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.addEventListener("resize", this._boundListeners.onResize);
+      };
+      // Expanding Glance resizes the browser but need not select another tab.
+      this._resizeObserver = new ResizeObserver(() => this.handleSplitOrGlance());
+      this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.addEventListener("resize", this._boundListeners.onResize);
     },
     removeEventListeners() {
       window.removeEventListener("blur", this._boundListeners.cancelDrag);

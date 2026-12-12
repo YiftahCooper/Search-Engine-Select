@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { harness } from './harness.mjs';
+import { harness, config, tick, defaultIds } from './harness.mjs';
 
 test('Escape works while the trigger still has focus, and leaving the menu dismisses it', async t => {
   const h = await harness(); t.after(() => h.close());
@@ -124,4 +124,32 @@ test('the initial menu ends at a complete row even with multi-line engine names'
   }
   h.document.querySelector('#ses-engine-select').click();
   assert.equal(menu.style.maxHeight, '165px');
+});
+
+test('hiding every destination hides the selector until a destination returns', async t => {
+  const settings = {version:4, hidden:['native:Google','native:DuckDuckGo',...defaultIds], custom:[], order:[], overrides:[], removed:[]};
+  const h = await harness({prefs:{[config]:JSON.stringify(settings)}}); t.after(() => h.close());
+  const root = h.roots()[0], button = h.document.querySelector('#ses-engine-select');
+  assert.equal(root.style.display, 'none');
+  h.put(config, JSON.stringify({...settings, hidden:settings.hidden.slice(1)})); await tick();
+  assert.deepEqual(h.options(), ['Google']);
+  assert.equal(root.style.display, 'flex');
+  button.click();
+  h.put(config, JSON.stringify(settings)); await tick();
+  assert.equal(root.style.display, 'none');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+});
+
+test('expanding Glance leaves pane positioning even without a tab switch', async t => {
+  const h = await harness(); t.after(() => h.close());
+  const root = h.roots()[0], tab = h.w.gBrowser.selectedTab;
+  h.w.gBrowser.selectedBrowser.getBoundingClientRect = () => ({x:290, width:530, top:100, bottom:470, height:370});
+  tab.setAttribute('zen-glance-tab', 'true');
+  h.w.dispatchEvent(new h.w.Event('GlanceOpen'));
+  assert.equal(root.style.getPropertyValue('--ses-pane-x'), '290px');
+  tab.removeAttribute('zen-glance-tab');
+  for (const observer of h.resize) observer.fn();
+  assert.equal(root.classList.contains('in-split-view'), false);
+  assert.equal(root.style.getPropertyValue('--ses-pane-x'), '');
+  assert.equal(root.style.top, '60%');
 });

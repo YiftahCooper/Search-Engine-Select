@@ -3,6 +3,16 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.12 (13 December 2026)
+
+- Ctrl-click and middle-click keep the search page's container. Alt-click inside
+  Glance switches engines in the open preview. Expanding it keeps the button
+  against the page edge.
+- Hiding all engines hides the button too. Editing a built-in extra such as
+  YouTube keeps its place in the list.
+- In settings, the keyboard follows an engine when you move or restore it.
+  Cancelling an edit clears its error message.
+
 ## 1.3.11 (12 December 2026)
 
 - In stacked and grid splits, the selector could sit over a different page from

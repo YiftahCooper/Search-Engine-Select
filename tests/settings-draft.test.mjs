@@ -154,3 +154,71 @@ test('a pending Automatic icon redraw does nothing once the dialog has closed, e
   await new Promise(r => setTimeout(r, 650)); await settle();
   assert.equal(preview().getAttribute('src'), youtube);
 });
+
+test('Cancel and switching to another editor dismiss the discarded draft’s error', async t => {
+  const h = await harness({settings:true}); t.after(() => h.close());
+  const edit = id => row(h, id).querySelector('[data-ses-action=edit]').click();
+  const submit = h.document.querySelector('[data-ses-action=add]');
+  const error = () => h.document.querySelector('[data-ses-error]').textContent;
+  for (const next of [() => submit.nextElementSibling.click(), () => edit('custom-preset-reddit')]) {
+    edit('custom-preset-youtube');
+    h.document.querySelector('[name=ses-url]').value = 'https://video.example/';
+    submit.click(); await settle();
+    assert.match(error(), /searchTerms/);
+    next();
+    assert.equal(error(), '');
+    assert.equal(h.prefs.has(config), false);
+  }
+});
+
+test('editing a preset preserves its slot in the dialog and on a search page', async t => {
+  const h = await harness({settings:true}); t.after(() => h.close());
+  const labels = () => [...h.document.querySelectorAll('.ses-manager-label span')].map(e => e.textContent);
+  const expected = labels().map(name => name === 'YouTube' ? 'Films' : name);
+  row(h, 'custom-preset-youtube').querySelector('[data-ses-action=edit]').click();
+  h.document.querySelector('[name=ses-name]').value = 'Films';
+  h.document.querySelector('[data-ses-action=add]').click(); await settle();
+  assert.deepEqual(labels(), expected);
+  const page = await harness({prefs:{[config]:h.prefs.get(config)}}); t.after(() => page.close());
+  assert.deepEqual(page.options(), expected);
+});
+
+test('checkbox and repeated Move keep focus on the same engine, including at the edge', async t => {
+  const h = await harness({settings:true}); t.after(() => h.close());
+  const target = () => row(h, 'custom-preset-google-images');
+  const box = () => target().querySelector('input');
+  const up = () => target().querySelector('[data-ses-action=up]');
+  box().focus(); box().click(); await settle();
+  assert.equal(h.document.activeElement, box());
+  assert.equal(box().checked, false);
+  up().focus(); up().click(); await settle();
+  assert.equal(h.document.activeElement, up());
+  h.document.activeElement.click(); await settle();
+  assert.equal(up().disabled, true);
+  assert.ok(target().contains(h.document.activeElement));
+  assert.equal(h.document.activeElement.disabled, false);
+});
+
+test('Remove focuses an adjacent checkbox, then Removed Engines after the last row', async t => {
+  const h = await harness({settings:true}); t.after(() => h.close());
+  const list = h.document.querySelector('.ses-manager-list');
+  while (list.childElementCount) {
+    const before = list.childElementCount;
+    const index = before === 2 ? 1 : 0;
+    const remove = list.children[index].querySelector('[data-ses-action^="remove-"]');
+    remove.focus(); remove.click(); await settle();
+    assert.equal(list.childElementCount, before - 1);
+    const neighbor = list.children[index] || list.lastElementChild;
+    assert.equal(h.document.activeElement, neighbor?.querySelector('input') || h.document.querySelector('.ses-removed-engines summary'));
+  }
+});
+
+test('Restore returns focus to the restored engine’s checkbox', async t => {
+  const h = await harness({settings:true}); t.after(() => h.close());
+  const youtube = () => row(h, 'custom-preset-youtube');
+  youtube().querySelector('[data-ses-action="remove-custom"]').click(); await settle();
+  h.document.querySelector('.ses-removed-engines').open = true;
+  const restore = youtube().querySelector('[data-ses-action="restore-native"]');
+  restore.focus(); restore.click(); await settle();
+  assert.equal(h.document.activeElement, youtube().querySelector('input'));
+});

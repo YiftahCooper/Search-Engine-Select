@@ -121,7 +121,7 @@ function createEngineSettings(container) {
   document.addEventListener('dragend', cancelDrag);
   document.addEventListener('drop', cancelDrag);
   list.addEventListener('dragleave', event => { if (!list.contains(event.relatedTarget)) clearDropIndicator(); });
-  function clearEdit() { editing = null; editingNative=undefined;editRaw = undefined; name.value = ''; url.value = ''; add.textContent = 'Add engine'; cancel.hidden = true; resetIconDraft(); }
+  function clearEdit() { error.textContent = rendered?.error || ''; editing = null; editingNative=undefined;editRaw = undefined; name.value = ''; url.value = ''; add.textContent = 'Add engine'; cancel.hidden = true; resetIconDraft(); }
   cancel.addEventListener('click', clearEdit);
   async function render() {
     cancelDrag();
@@ -134,6 +134,13 @@ function createEngineSettings(container) {
     rendered = state;
     error.textContent = state.error; reset.hidden = !state.error;
     add.disabled = !!state.error || saving || !!previewController;
+    // Rebuilding the rows removes the focused control. Match its replacement
+    // by engine, even when it moved. Don't steal focus from a draft.
+    const focused = document.activeElement;
+    const focusRow = dialog.contains(focused) ? focused.closest('.ses-manager-row') : null;
+    const focusKey = focusRow?.dataset.sesEngine;
+    const focusIndex = focusRow ? [...list.children].indexOf(focusRow) : -1;
+    let restoreFocus;
     list.replaceChildren();
     removedList.replaceChildren();
     const { settings } = state;
@@ -229,6 +236,7 @@ function createEngineSettings(container) {
         control.disabled ||= index + delta < 0 || index + delta >= active.length;
       }
       button('Edit', 'edit', () => {
+        error.textContent = state.error;
         changeDraft();editingNative=engine;
         editing = key; editRaw = state.raw; name.value = engine.name; url.value = engineTemplate(engine);
         iconDraft=[...settings.custom,...settings.overrides].find(item=>item.id===key)?.icon;
@@ -256,7 +264,17 @@ function createEngineSettings(container) {
         if (editing === key) clearEdit();
       }));
       list.append(row);
+      if (key === focusKey) {
+        const same = [...actions.children].find(b => b.dataset.sesAction === focused.dataset.sesAction);
+        restoreFocus = same && !same.disabled ? same : label.querySelector('input');
+      }
     }
+    // After Remove, never leave the next engine's Remove button under Enter.
+    if (!restoreFocus && focusIndex >= 0) {
+      const neighbor = list.children[focusIndex] || list.lastElementChild;
+      restoreFocus = neighbor?.querySelector('input') || (removed.hidden ? name : removedSummary);
+    }
+    restoreFocus?.focus();
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();

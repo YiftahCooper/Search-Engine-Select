@@ -173,9 +173,16 @@ test('Alt-click opens Glance; without a Glance manager it falls back to a foregr
   h.w.gZenGlanceManager = {openGlance: args => glances.push(args)};
   await altClick();
   assert.equal(glances.length, 1); assert.equal(glances[0].url, 'https://www.google.com/?q=hello'); assert.equal(h.navigations.length, 0);
-  delete h.w.gZenGlanceManager;
+  h.w.gBrowser.selectedTab.setAttribute('zen-glance-tab', 'true');
   await altClick();
-  assert.deepEqual(h.navigations.at(-1), ['https://www.google.com/?q=hello', 'tab']);
+  assert.equal(glances.length, 1, 'a second Glance cannot open inside this one');
+  assert.deepEqual(h.navigations.at(-1).slice(0, 2), ['https://www.google.com/?q=hello', 'current']);
+  h.w.gBrowser.selectedTab.removeAttribute('zen-glance-tab');
+  delete h.w.gZenGlanceManager;
+  h.w.gBrowser.selectedTab.userContextId = 4;
+  await altClick();
+  assert.deepEqual(h.navigations.at(-1).slice(0, 2), ['https://www.google.com/?q=hello', 'tab']);
+  assert.equal(h.navigations.at(-1)[2]?.userContextId, 4);
 });
 
 // P5

@@ -66,14 +66,18 @@ function configuredEngine(item) {
 function orderedEngines(installed, settings) {
   const overrides = new Map(settings.overrides.map(item => [item.id, item]));
   const engines = [...installed.map(engine => overrides.has(engineKey(engine)) ? configuredEngine(overrides.get(engineKey(engine))) : engine), ...settings.custom.map(configuredEngine)];
-  for (const item of SES_PRESETS) {
+  const rank = new Map(settings.order.map((id, index) => [id, index]));
+  for (const [index, item] of SES_PRESETS.entries()) {
     const id = `custom-preset-${item.id}`;
+    // Edits are stored in custom. Keep each extra in its original position
+    // after user-added engines unless the user explicitly reordered it.
+    if (!rank.has(id)) rank.set(id, settings.order.length + index + 1);
     // Keep existing edited entries and avoid duplicating a browser/custom engine.
     if (!engines.some(engine => engineKey(engine) === id || engine.name.toLowerCase() === item.name.toLowerCase() || engineTemplate(engine) === item.url))
       engines.push(configuredEngine({...item,id}));
   }
-  const rank = new Map(settings.order.map((id, index) => [id, index]));
-  return engines.sort((a, b) => (rank.get(engineKey(a)) ?? Infinity) - (rank.get(engineKey(b)) ?? Infinity));
+  const position = engine => rank.get(engineKey(engine)) ?? settings.order.length;
+  return engines.sort((a, b) => position(a) - position(b));
 }
 async function allSearchEngines(forDetection = false) {
   const installed = await getVisibleEngines();
