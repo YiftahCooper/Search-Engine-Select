@@ -3,6 +3,17 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.11 (12 December 2026)
+
+- In stacked and grid splits, the selector could sit over a different page from
+  the one you were searching. The button and its drag limits now follow the
+  active page, and the menu fits there whenever there is room.
+- In a right-to-left Zen window, the button and menu no longer cover the sidebar.
+- Switching tabs or leaving the window while dragging the selector cancels
+  the drag and keeps the last position you saved.
+- When opening a long list, the menu fits whole engine names where possible,
+  including names that wrap onto several lines.
+
 ## 1.3.10 (12 December 2026)
 
 - Clicking the centre of the resting icon now opens the list even when the

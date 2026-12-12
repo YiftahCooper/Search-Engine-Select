@@ -7,7 +7,7 @@ retyping.
 ![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
 *A fork of [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select),
-maintained by YiftahCooper. Version 1.3.10.*
+maintained by YiftahCooper. Version 1.3.11.*
 
 ## Features
 
@@ -20,15 +20,17 @@ icon. Point at it to see the engine's name. Press Escape to close the list.
 
 ![Left: the selector at rest, only an icon at the window edge. Right: with the pointer over it, it also shows the engine name and a drag handle.](screenshots/at-rest-and-hover.png)
 
-- **Click** an engine to search there in the same tab.
+- **Click** an engine to search there in the same tab. If you are on a pinned tab,
+  Zen may open the new website in another tab to keep your pin in place.
 - **Ctrl-click** (Command-click on a Mac) or **middle-click** to search in a background
   tab. **Ctrl-Click or Middle-Click Searches in a New Tab** (on by default) turns these
   clicks off.
 - **Alt-click** to search in Glance (Zen's preview window that floats over the page).
 
-Your words carry over exactly, other alphabets and symbols such as `&` included. It works
-in split view and in Glance. While Zen's floating address bar is open (after Ctrl+L, for
-example), the button steps aside and comes back when the bar closes.
+Your words carry over exactly, other alphabets and symbols such as `&` included.
+In split view and Glance, the button follows the active page. While Zen's floating
+address bar is open (after Ctrl+L, for example), the button steps aside and comes
+back when the bar closes.
 
 **Show the Selector on Search Pages** (on by default) turns the button off everywhere.
 
@@ -127,7 +129,8 @@ addresses. Your search words go only to the engine you click.
 - Two buttons, or the old one still there: this fork and the original are both
   installed. Remove one in Sine.
 - On Zen 1.26b for Linux, we checked all three button sizes with the sidebar on
-  either side, including a short window and a long engine list.
+  either side, including a short window and a long engine list. We also checked
+  stacked, side-by-side and three-page splits and Glance.
 - Tested on Zen 1.25.1b (December 2026) on Linux in a fresh profile, light and dark, with
   the sidebar on either side, compact mode, split view and Glance. Zen has no official
   mod interface, so a Zen update can break things; please report it.

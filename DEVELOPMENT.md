@@ -19,6 +19,10 @@ node build.mjs --check # confirm the runtime matches src/
 `tests/README.md` describes the browser qualification and native probes.
 `tools/readme_screenshots.py` regenerates the README pictures in a disposable Zen on a
 private virtual screen (see its docstring); it uses a local fictional search engine.
+`readme_screenshots.py menu panes` checks clicks, dragging and list bounds
+at all three sizes, then checks the button and menu on every page of three
+split layouts. Run `readme_screenshots.py rtl menu panes` for a mirrored
+window, including both sidebar positions in normal and compact mode.
 `readme_screenshots.py editor` is a check, not a picture: it prints PASS or FAIL for the
 engine editor's icon preview (its size against the selector's icons, and the Automatic
 icon following a typed address, and a redraw still pending when the edit ends

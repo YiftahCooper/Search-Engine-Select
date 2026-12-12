@@ -3,7 +3,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.10
+// @version         1.3.11
 // @lastUpdated     2026-12-12
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -996,6 +996,7 @@ function mountSineSettings() {
     _positionTimer: null,
     _engineRevision: 0,
     _retryCount: 0,
+    _pane: null,
     _preferredTop: '60%',
     // A failed start (search service not ready, module import failure) is
     // retried a bounded number of times with increasing delays. A later
@@ -1038,6 +1039,7 @@ function mountSineSettings() {
       this._timers.clear();
       this._positionTimer = null;
       this._isDragging = false;
+      this._pane = null;
       this._container?.remove(), this.removeEventListeners(), this._container = null, this._engineSelect = null, this._engineOptions = null, this._dragHandle = null, PREFS2.debugLog("Destroyed successfully.");
     },
     // Coalesce delayed repositioning: a burst of tab closes leaves one timer.
@@ -1097,6 +1099,7 @@ function mountSineSettings() {
       this.handleSplitOrGlance();
     },
     _hide() {
+      this.cancelDrag();
       if (!this._container)
         return;
       this.hideOptionsOnClickOutside();
@@ -1119,6 +1122,7 @@ function mountSineSettings() {
         this.destroy();
     },
     handleTabSelect() {
+      this.cancelDrag();
       // A tab switch always closes the engine menu; _show positions the
       // selector (split/glance included) only when the new tab is a search.
       this.hideOptionsOnClickOutside();
@@ -1137,9 +1141,18 @@ function mountSineSettings() {
       // Hidden: nothing to place. _show re-runs this when the selector appears.
       if (!this._container || !this.isVisible())
         return;
-      let isVerticalSplit = window.gZenViewSplitter?.currentView >= 0 && window.gZenViewSplitter._data[window.gZenViewSplitter.currentView]?.gridType === "vsep", isGlance = gBrowser.selectedTab?.hasAttribute("zen-glance-tab");
-      if (!isVerticalSplit && !isGlance) {
-        this._container.style.removeProperty("--ses-pane-x"), this._container.style.removeProperty("--ses-pane-width"), this._container.classList.remove("in-split-view");
+      // Stack and grid layouts can change both coordinates. Place the
+      // button against the active page, regardless of the split arrangement.
+      const inPane = window.gZenViewSplitter?.currentView >= 0
+        || gBrowser.selectedTab?.hasAttribute("zen-glance-tab");
+      if (!inPane) {
+        if (this._container.classList.contains("in-split-view")) {
+          this._container.classList.remove("in-split-view");
+          this._container.style.removeProperty("--ses-pane-x");
+          this._container.style.removeProperty("--ses-pane-width");
+          this._pane = null;
+          this.applyPosition();
+        }
         return;
       }
       this._container.classList.add("in-split-view"), this.updatePosition();
@@ -1167,7 +1180,11 @@ function mountSineSettings() {
       let rect = activeBrowser.getBoundingClientRect();
       if (!rect.width)
         return;
-      this._container.style.setProperty("--ses-pane-x", `${rect.x}px`), this._container.style.setProperty("--ses-pane-width", `${rect.width}px`);
+      this._pane = rect.height > 0 ? rect : null;
+      this._container.style.setProperty("--ses-pane-x", `${rect.x}px`);
+      this._container.style.setProperty("--ses-pane-width", `${rect.width}px`);
+      this.applyPosition();
+      if (this._engineOptions?.style.display === "block") this.positionOptions();
     },
     async handleEngineClick(event, newEngine) {
       const generation = this._generation;
@@ -1199,7 +1216,13 @@ function mountSineSettings() {
     },
     positionOptions() {
       const rect = this._container.getBoundingClientRect();
-      const above = rect.top, below = window.innerHeight - rect.bottom;
+      let above = rect.top - (this._pane?.top ?? 0);
+      let below = (this._pane?.bottom ?? window.innerHeight) - rect.bottom;
+      // A very short pane may not fit even two choices. Keep the list usable.
+      if (Math.max(above, below) < 96) {
+        above = rect.top;
+        below = window.innerHeight - rect.bottom;
+      }
       // The popup shares the selector's scale. Reserve its 8px margin and
       // a little clearance from the window edge, even at Large.
       const scale = rect.height / this._container.offsetHeight || 1;
@@ -1207,6 +1230,19 @@ function mountSineSettings() {
       this._engineOptions.style.maxHeight = `min(50vh, ${available}px)`;
       this._engineOptions.classList.toggle("popup-below", below > above);
       this._engineOptions.classList.toggle("popup-above", above >= below);
+      // Avoid showing the tops of letters on the next row at first open.
+      // Measure the actual rows because long engine names wrap. Leave a
+      // scrolled list alone and never halve the list for one tall entry.
+      const menu = this._engineOptions, height = menu.clientHeight;
+      if (menu.scrollTop || height >= menu.scrollHeight || !menu.firstElementChild) return;
+      const padding = menu.firstElementChild.offsetTop;
+      let fit = 0;
+      for (const row of menu.children) {
+        const next = row.offsetTop + row.offsetHeight + padding;
+        if (next > height) break;
+        fit = next;
+      }
+      if (fit > height / 2) menu.style.maxHeight = (fit + menu.offsetHeight - height) + 'px';
     },
     toggleOptions(event) {
       event.stopPropagation();
@@ -1215,8 +1251,8 @@ function mountSineSettings() {
         return;
       }
       this._container.classList.add("options-visible");
-      this.positionOptions();
       this._engineOptions.style.display = "block";
+      this.positionOptions();
       this._engineSelect.setAttribute('aria-expanded', 'true');
     },
     hideOptionsOnClickOutside() {
@@ -1245,6 +1281,9 @@ function mountSineSettings() {
       const container = this._container;
       if (!container || !this.isVisible() || this._isDragging) return;
       let top = this._preferredTop;
+      if (this._pane && top.endsWith('%')) {
+        top = `${this._pane.top + this._pane.height * parseFloat(top) / 100}px`;
+      }
       const px = /^(\d+(?:\.\d+)?)px$/.exec(top);
       if (px) {
         const {min, max} = this.topBounds();
@@ -1259,8 +1298,9 @@ function mountSineSettings() {
       const container = this._container, rect = container.getBoundingClientRect();
       const height = rect.height || container.offsetHeight;
       const shift = rect.height ? rect.top - container.offsetTop : 0;
-      const min = 10 - shift;
-      return {min, max: Math.max(min, window.innerHeight - height - 10 - shift)};
+      const min = (this._pane?.top ?? 0) + 10 - shift;
+      const bottom = this._pane?.bottom ?? window.innerHeight;
+      return {min, max: Math.max(min, bottom - height - 10 - shift)};
     },
     createUI() {
       this._preferredTop = sanitizeTop(PREFS2.yCoor);
@@ -1318,6 +1358,14 @@ function mountSineSettings() {
       let newTop = this._initialTop + (e.clientY - this._startY);
       newTop = Math.max(min, Math.min(newTop, max)), this._container.style.top = `${newTop}px`;
     },
+    cancelDrag() {
+      // A lost mouseup must not leave the selector over the old page or
+      // save an unfinished drag as the user's preferred position.
+      if (!this._isDragging) return;
+      this._dragMoved = false;
+      this.stopDrag();
+      this.applyPosition();
+    },
     stopDrag() {
       if (!this._isDragging)
         return;
@@ -1333,6 +1381,8 @@ function mountSineSettings() {
       document.removeEventListener("mousemove", this._boundListeners.doDrag), document.removeEventListener("mouseup", this._boundListeners.stopDrag);
     },
     attachEventListeners() {
+      this._boundListeners.cancelDrag = this.cancelDrag.bind(this);
+      window.addEventListener("blur", this._boundListeners.cancelDrag);
       this._progressListener = {
         onLocationChange: this.onLocationChange.bind(this),
         QueryInterface: ChromeUtils.generateQI([
@@ -1340,13 +1390,17 @@ function mountSineSettings() {
           "nsISupportsWeakReference"
         ])
       }, this._boundListeners.handleTabSelect = this.handleTabSelect.bind(this), this._boundListeners.toggleOptions = this.toggleOptions.bind(this), this._boundListeners.hideOptionsOnClickOutside = this.hideOptionsOnClickOutside.bind(this), this._boundListeners.startDrag = this.startDrag.bind(this), this._boundListeners.doDrag = this.doDrag.bind(this), this._boundListeners.stopDrag = this.stopDrag.bind(this), this._boundListeners.onSplitViewActivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onSplitViewDeactivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onCompactModeToggled = this.updatePosition.bind(this), this._boundListeners.onGlanceOpen = this.handleSplitOrGlance.bind(this), this._boundListeners.onResize = () => {
-        this.applyPosition(), this.updatePosition();
-        if (this._engineOptions?.style.display === "block") this.positionOptions();
+        if (this._container?.classList.contains("in-split-view")) this.updatePosition();
+        else {
+          this.applyPosition();
+          if (this._engineOptions?.style.display === "block") this.positionOptions();
+        }
       }, this._boundListeners.onTabClose = () => {
         this.updatePosition(), this.schedulePosition();
       }, this._resizeObserver = new ResizeObserver(() => this.updatePosition()), this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.addEventListener("resize", this._boundListeners.onResize);
     },
     removeEventListeners() {
+      window.removeEventListener("blur", this._boundListeners.cancelDrag);
       if (gBrowser.tabContainer.removeEventListener("TabSelect", this._boundListeners.handleTabSelect), this._progressListener)
         gBrowser.removeTabsProgressListener(this._progressListener), this._progressListener = null;
       this._engineSelect?.removeEventListener("click", this._boundListeners.toggleOptions), document.removeEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle?.removeEventListener("mousedown", this._boundListeners.startDrag), document.removeEventListener("mousemove", this._boundListeners.doDrag), document.removeEventListener("mouseup", this._boundListeners.stopDrag), gBrowser.tabContainer.removeEventListener("TabClose", this._boundListeners.onTabClose), window.removeEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.removeEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.removeEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.removeEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.removeEventListener("resize", this._boundListeners.onResize);

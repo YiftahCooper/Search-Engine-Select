@@ -13,6 +13,9 @@ Needs Python with numpy. Run (WSL):
 
 With no shot names it captures all of them. "menu" checks that clicking the
 resting button still works after hover expands it and that the list fits the window.
+"panes" checks the button and menu on each page of a split view. "rtl" starts
+the disposable browser with a right-to-left layout and checks both sidebar
+positions, with and without compact mode. Run it before "panes" to check both.
 "editor" and "preview" are checks: they
 print PASS or FAIL for the engine editor's icon preview and for the settings' live
 selector preview against the real selector (with SES_COMPARE_OUT=<folder>, "preview"
@@ -169,6 +172,66 @@ def menu(s, js, full):
         print(f'PASS {size} selector click, menu bounds and drag', flush=True)
     away()
     js('Services.prefs.clearUserPref("extension.search-engine-select.size"); return 1;')
+
+
+def rtl(s, js, full):
+    """Follow the physical sidebar position, including when compact mode floats it."""
+    for compact in (False, True):
+        for right in (False, True):
+            away()
+            js("""
+              Services.prefs.setBoolPref('zen.tabs.vertical.right-side', arguments[0]);
+              gZenCompactModeManager.preference = arguments[1];
+              await sleep(900);
+            """, right, compact)
+            click(*selector_centre(js))
+            ok = js("""
+              await sleep(350);
+              const root = document.documentElement;
+              const bar = rect(document.getElementById('navigator-toolbox'));
+              const left = r => r.x + r.w / 2 < window.innerWidth / 2;
+              const list = rect(document.getElementById('ses-engine-options'));
+              return getComputedStyle(root).direction === 'rtl'
+                && (root.getAttribute('zen-compact-mode') === 'true') === arguments[0]
+                && list.h > 0 && left(rect(C())) !== left(bar) && left(list) !== left(bar);
+            """, compact)
+            if not ok:
+                raise AssertionError(f'RTL sidebar overlap or menu click missed, right={right} compact={compact}')
+            close_list(js)
+    js('gZenCompactModeManager.preference = false; await sleep(750);')
+    print('PASS RTL on both sides, normal and compact', flush=True)
+
+
+def panes(s, js, full):
+    """Click the selector on every page of a split, including the top of a stack."""
+    for layout, count in [('hsep', 2), ('vsep', 2), ('grid', 3)]:
+        js("""
+          const [base, layout, count] = arguments;
+          const tabs = Array.from({length: count}, (_, i) =>
+            gBrowser.addTab(base + '/search?q=' + layout + i, {triggeringPrincipal: SP}));
+          window.__sesPanes = tabs;
+          gBrowser.selectedTab = tabs[0];
+          await until(() => tabs.every(t => !t.hasAttribute('busy')));
+          gZenViewSplitter.splitTabs(tabs, layout);
+          await sleep(900);
+        """, BASE[0], layout, count)
+        for i in range(count):
+            away()
+            js('gBrowser.selectedTab = window.__sesPanes[arguments[0]]; await sleep(600);', i)
+            click(*selector_centre(js))
+            fits = js("""
+              await sleep(350);
+              const page = rect(gBrowser.selectedBrowser);
+              const inside = r => r.w > 0 && r.h > 0 && r.x >= page.x - 1 && r.y >= page.y - 1
+                && r.x + r.w <= page.x + page.w + 1 && r.y + r.h <= page.y + page.h + 1;
+              return gZenViewSplitter.currentView >= 0 && inside(rect(C()))
+                && inside(rect(document.getElementById('ses-engine-options')));
+            """)
+            if not fits:
+                raise AssertionError(f'{layout} page {i + 1}: button or menu outside active page')
+            close_list(js)
+        print(f'PASS {layout} button and list in {count} panes', flush=True)
+    js('delete window.__sesPanes;')
 
 
 def hero(s, js, full):
@@ -578,8 +641,8 @@ def compose(rows, out, title):
     print('picture', out, img.size, flush=True)
 
 
-SHOTS = {'menu': menu, 'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor, 'preview': preview}
-CHECKS = {'editor', 'preview', 'menu'}
+SHOTS = {'menu': menu, 'rtl': rtl, 'panes': panes, 'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor, 'preview': preview}
+CHECKS = {'editor', 'preview', 'menu', 'panes', 'rtl'}
 
 
 def main():
@@ -593,7 +656,8 @@ def main():
     OUT.mkdir(exist_ok=True)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     display = os.environ.get('ZENSHOT_DISPLAY', '127.0.0.1:95')
-    with Screen(size=(1280, 800), scale=2, display=display) as s, s.zen('ses-shots', mods=[REPO], prefs=PREFS) as z:
+    prefs = {**PREFS, 'intl.l10n.pseudo': 'bidi'} if 'rtl' in names else PREFS
+    with Screen(size=(1280, 800), scale=2, display=display) as s, s.zen('ses-shots', mods=[REPO], prefs=prefs) as z:
         z.ready()
         ZEN.append(z)
         s.fit(z)

@@ -51,3 +51,77 @@ test('dragging the open selector dismisses the list before moving it', async t =
   assert.equal(h.document.querySelector('#ses-engine-options').style.display, 'none');
   h.document.dispatchEvent(new h.w.MouseEvent('mouseup', {bubbles: true}));
 });
+
+test('stacked and grid splits keep the selector, list and drags in the selected pane', async t => {
+  const key = 'extension.search-engine-select.y-coor';
+  const h = await harness({prefs:{[key]:'620px'}}); t.after(() => h.close());
+  const root = h.document.querySelector('#search-engine-switcher-container');
+  const menu = h.document.querySelector('#ses-engine-options');
+  const button = h.document.querySelector('#ses-engine-select');
+  const grip = h.document.querySelector('#ses-drag-handle');
+  const tab = () => h.w.gBrowser.tabContainer.dispatchEvent(new h.w.Event('TabSelect'));
+  Object.defineProperties(root, {
+    offsetTop: {get: () => parseFloat(root.style.top)},
+    offsetHeight: {value: 48},
+  });
+  root.getBoundingClientRect = () => ({top:root.offsetTop-24, bottom:root.offsetTop+24, height:48});
+  let pane = {x:300, width:900, top:40, bottom:390, height:350};
+  h.w.gBrowser.selectedBrowser.getBoundingClientRect = () => pane;
+  h.w.gZenViewSplitter = {currentView:0, _data:[{gridType:'hsep'}]};
+  tab();
+  assert.equal(root.style.top, '356px');
+  assert.equal(h.prefs.get(key), '620px');
+  button.click();
+  assert.ok(menu.classList.contains('popup-above'));
+  assert.equal(menu.style.maxHeight, 'min(50vh, 278px)');
+  grip.dispatchEvent(new h.w.MouseEvent('mousedown',{button:0,clientY:356,bubbles:true}));
+  h.document.dispatchEvent(new h.w.MouseEvent('mousemove',{clientY:275,bubbles:true}));
+  h.w.gZenViewSplitter._data[0].gridType = 'grid';
+  pane = {x:300, width:440, top:430, bottom:760, height:330};
+  tab();
+  assert.equal(menu.style.display,'none');
+  assert.equal(root.style.getPropertyValue('--ses-pane-width'),'440px');
+  assert.equal(root.style.top,'620px');
+  assert.equal(root.classList.contains('is-dragging'),false);
+  h.document.dispatchEvent(new h.w.MouseEvent('mouseup',{bubbles:true}));
+  assert.equal(h.prefs.get(key),'620px','a tab change cancels the previous drag');
+  grip.dispatchEvent(new h.w.MouseEvent('mousedown',{button:0,clientY:620,bubbles:true}));
+  h.document.dispatchEvent(new h.w.MouseEvent('mousemove',{clientY:500,bubbles:true}));
+  h.w.dispatchEvent(new h.w.Event('blur'));
+  assert.equal(root.style.top,'620px','leaving the window restores the preferred height');
+  assert.equal(root.classList.contains('is-dragging'),false);
+  grip.dispatchEvent(new h.w.MouseEvent('mousedown',{button:0,clientY:620,bubbles:true}));
+  h.document.dispatchEvent(new h.w.MouseEvent('mousemove',{clientY:0,bubbles:true}));
+  h.document.dispatchEvent(new h.w.MouseEvent('mouseup',{bubbles:true}));
+  assert.equal(root.style.top,'464px');
+  assert.equal(h.prefs.get(key),'464px');
+  pane = {x:300, width:440, top:520, bottom:760, height:240};
+  for (const observer of h.resize) observer.fn();
+  assert.equal(root.style.top,'554px');
+  h.w.gZenViewSplitter.currentView = -1;
+  tab();
+  assert.ok(!root.classList.contains('in-split-view'));
+  assert.equal(root.style.top,'464px');
+});
+
+test('the initial menu ends at a complete row even with multi-line engine names', async t => {
+  const h = await harness(); t.after(() => h.close());
+  const root = h.document.querySelector('#search-engine-switcher-container');
+  const menu = h.document.querySelector('#ses-engine-options');
+  Object.defineProperty(root, 'offsetHeight', {value:48});
+  root.getBoundingClientRect = () => ({top:188, bottom:236, height:48});
+  h.w.innerHeight = 350;
+  // 174px of space, including 2px of border and 8px of padding. The
+  // fourth entry would show just the tops of its first line of text.
+  Object.defineProperties(menu, {
+    offsetHeight:{value:174}, clientHeight:{value:172}, scrollHeight:{value:349},
+  });
+  let y = 4;
+  for (const [i, item] of Array.from(menu.children).entries()) {
+    const height = i === 1 ? 93 : 31;
+    Object.defineProperties(item, {offsetTop:{value:y}, offsetHeight:{value:height}});
+    y += height;
+  }
+  h.document.querySelector('#ses-engine-select').click();
+  assert.equal(menu.style.maxHeight, '165px');
+});
