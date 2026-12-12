@@ -7,7 +7,7 @@ retyping.
 ![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
 *A fork of [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select),
-maintained by YiftahCooper. Version 1.3.9.*
+maintained by YiftahCooper. Version 1.3.10.*
 
 ## Features
 
@@ -16,7 +16,7 @@ maintained by YiftahCooper. Version 1.3.9.*
 The button appears only on a results page of an engine it knows: the engines installed
 in Zen (Settings → Search) plus the extra ones in its own list. It sits on the right edge
 of the window (the left if Zen's sidebar is on the right) and shows the current engine's
-icon. Point at it to see the engine's name.
+icon. Point at it to see the engine's name. Press Escape to close the list.
 
 ![Left: the selector at rest, only an icon at the window edge. Right: with the pointer over it, it also shows the engine name and a drag handle.](screenshots/at-rest-and-hover.png)
 
@@ -126,6 +126,8 @@ addresses. Your search words go only to the engine you click.
   button that backs it up and starts a fresh list.
 - Two buttons, or the old one still there: this fork and the original are both
   installed. Remove one in Sine.
+- On Zen 1.26b for Linux, we checked all three button sizes with the sidebar on
+  either side, including a short window and a long engine list.
 - Tested on Zen 1.25.1b (December 2026) on Linux in a fresh profile, light and dark, with
   the sidebar on either side, compact mode, split view and Glance. Zen has no official
   mod interface, so a Zen update can break things; please report it.

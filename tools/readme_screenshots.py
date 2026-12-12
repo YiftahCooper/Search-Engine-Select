@@ -11,7 +11,9 @@ Needs Python with numpy. Run (WSL):
     ZENSHOT_TOOLS=<Zen-Mods>/development/tools \
         python3 tools/readme_screenshots.py [shot ...] [--full]
 
-With no shot names it captures all of them. "editor" and "preview" are checks: they
+With no shot names it captures all of them. "menu" checks that clicking the
+resting button still works after hover expands it and that the list fits the window.
+"editor" and "preview" are checks: they
 print PASS or FAIL for the engine editor's icon preview and for the settings' live
 selector preview against the real selector (with SES_COMPARE_OUT=<folder>, "preview"
 also writes side-by-side pictures there; with SES_REAL_ICON=Google, or Bing or
@@ -138,6 +140,35 @@ def selector_centre(js):
 
 def close_list(js):
     js('if (document.getElementById("ses-engine-options").style.display === "block") document.getElementById("ses-engine-select").click(); await sleep(300); return 1;')
+
+
+def menu(s, js, full):
+    """Click where the resting icon was, after the hover transition finishes."""
+    for size in ['small', 'normal', 'large']:
+        away()
+        r = js('Services.prefs.setStringPref("extension.search-engine-select.size", arguments[0]);'
+               'await sleep(450); return rect(document.getElementById("ses-engine-select"));', size)
+        x, y = r['x'] + r['w'] / 2, r['y'] + r['h'] / 2
+        pointer(move(x, y))
+        time.sleep(.45)
+        click(x, y)
+        opened = js('await sleep(250); const r = rect(document.getElementById("ses-engine-options"));'
+                    'return r.h > 0 && r.y >= 0 && r.y + r.h <= window.innerHeight;')
+        if not opened:
+            raise AssertionError(f'{size}: click missed or menu extended outside the window')
+        grip = js('return rect(document.getElementById("ses-drag-handle"));')
+        gx, gy = grip['x'] + grip['w'] / 2, grip['y'] + grip['h'] / 2
+        pointer(move(gx, gy), {'type': 'pointerDown', 'button': 0}, move(gx, gy - 30))
+        try:
+            closed = js('return document.getElementById("ses-engine-select").getAttribute("aria-expanded") === "false"'
+                        ' && !rect(document.getElementById("ses-engine-options")).h;')
+            if not closed:
+                raise AssertionError(f'{size}: list stayed open during drag')
+        finally:
+            pointer(move(gx, gy), {'type': 'pointerUp', 'button': 0})
+        print(f'PASS {size} selector click, menu bounds and drag', flush=True)
+    away()
+    js('Services.prefs.clearUserPref("extension.search-engine-select.size"); return 1;')
 
 
 def hero(s, js, full):
@@ -547,8 +578,8 @@ def compose(rows, out, title):
     print('picture', out, img.size, flush=True)
 
 
-SHOTS = {'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor, 'preview': preview}
-CHECKS = {'editor', 'preview'}
+SHOTS = {'menu': menu, 'hero': hero, 'at-rest': at_rest, 'themes': themes, 'settings': settings, 'editor': editor, 'preview': preview}
+CHECKS = {'editor', 'preview', 'menu'}
 
 
 def main():

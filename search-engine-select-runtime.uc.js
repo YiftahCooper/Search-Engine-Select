@@ -3,8 +3,8 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.9
-// @lastUpdated     2026-12-09
+// @version         1.3.10
+// @lastUpdated     2026-12-12
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
 // ==/UserScript==
@@ -1197,13 +1197,27 @@ function mountSineSettings() {
         this.updateSelectedEngineDisplay();
       this.hideOptionsOnClickOutside();
     },
+    positionOptions() {
+      const rect = this._container.getBoundingClientRect();
+      const above = rect.top, below = window.innerHeight - rect.bottom;
+      // The popup shares the selector's scale. Reserve its 8px margin and
+      // a little clearance from the window edge, even at Large.
+      const scale = rect.height / this._container.offsetHeight || 1;
+      const available = Math.max(0, (Math.max(above, below) - 6) / scale - 8);
+      this._engineOptions.style.maxHeight = `min(50vh, ${available}px)`;
+      this._engineOptions.classList.toggle("popup-below", below > above);
+      this._engineOptions.classList.toggle("popup-above", above >= below);
+    },
     toggleOptions(event) {
-      if (event.stopPropagation(), this._engineOptions.style.display !== "block") {
-        let containerRect = this._container.getBoundingClientRect();
-        this._engineOptions.classList.toggle("popup-below", containerRect.top < 220), this._engineOptions.classList.toggle("popup-above", containerRect.top >= 220), this._engineOptions.style.display = "block", this._container.classList.add("options-visible");
-      } else
-        this._engineOptions.style.display = "none", this._container.classList.remove("options-visible");
-      this._engineSelect.setAttribute('aria-expanded', String(this._engineOptions.style.display === 'block'));
+      event.stopPropagation();
+      if (this._engineOptions.style.display === "block") {
+        this.hideOptionsOnClickOutside();
+        return;
+      }
+      this._container.classList.add("options-visible");
+      this.positionOptions();
+      this._engineOptions.style.display = "block";
+      this._engineSelect.setAttribute('aria-expanded', 'true');
     },
     hideOptionsOnClickOutside() {
       if (!this._engineOptions || !this._container) return;
@@ -1260,8 +1274,11 @@ function mountSineSettings() {
       // Set as a property: the preference is never interpolated into markup.
       container.style.top = this._preferredTop;
       this._container = container, this._engineSelect = container.querySelector("#ses-engine-select"), this._dragHandle = container.querySelector("#ses-drag-handle"), this._engineOptions = container.querySelector("#ses-engine-options"), document.documentElement.append(this._container), this.populateEngineList();
-      this._engineOptions.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
+      container.addEventListener('focusout', event => {
+        if (!container.contains(event.relatedTarget)) this.hideOptionsOnClickOutside();
+      });
+      container.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || this._engineOptions.style.display !== 'block') return;
         event.preventDefault(); event.stopPropagation();
         this.hideOptionsOnClickOutside(); this._engineSelect.focus();
       });
@@ -1289,6 +1306,7 @@ function mountSineSettings() {
     startDrag(e) {
       if (e.button !== 0)
         return;
+      this.hideOptionsOnClickOutside();
       e.preventDefault(), this._isDragging = !0, this._dragMoved = !1, this._container.classList.add("is-dragging"), this._dragHandle.style.cursor = "grabbing", this._startY = e.clientY, this._initialTop = this._container.offsetTop, document.addEventListener("mousemove", this._boundListeners.doDrag), document.addEventListener("mouseup", this._boundListeners.stopDrag);
     },
     doDrag(e) {
@@ -1323,6 +1341,7 @@ function mountSineSettings() {
         ])
       }, this._boundListeners.handleTabSelect = this.handleTabSelect.bind(this), this._boundListeners.toggleOptions = this.toggleOptions.bind(this), this._boundListeners.hideOptionsOnClickOutside = this.hideOptionsOnClickOutside.bind(this), this._boundListeners.startDrag = this.startDrag.bind(this), this._boundListeners.doDrag = this.doDrag.bind(this), this._boundListeners.stopDrag = this.stopDrag.bind(this), this._boundListeners.onSplitViewActivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onSplitViewDeactivated = this.handleSplitOrGlance.bind(this), this._boundListeners.onCompactModeToggled = this.updatePosition.bind(this), this._boundListeners.onGlanceOpen = this.handleSplitOrGlance.bind(this), this._boundListeners.onResize = () => {
         this.applyPosition(), this.updatePosition();
+        if (this._engineOptions?.style.display === "block") this.positionOptions();
       }, this._boundListeners.onTabClose = () => {
         this.updatePosition(), this.schedulePosition();
       }, this._resizeObserver = new ResizeObserver(() => this.updatePosition()), this.observeSelectedBrowser(), gBrowser.tabContainer.addEventListener("TabSelect", this._boundListeners.handleTabSelect), gBrowser.addTabsProgressListener(this._progressListener), this._engineSelect.addEventListener("click", this._boundListeners.toggleOptions), document.addEventListener("click", this._boundListeners.hideOptionsOnClickOutside), this._dragHandle.addEventListener("mousedown", this._boundListeners.startDrag), gBrowser.tabContainer.addEventListener("TabClose", this._boundListeners.onTabClose), window.addEventListener("ZenViewSplitter:SplitViewActivated", this._boundListeners.onSplitViewActivated), window.addEventListener("ZenViewSplitter:SplitViewDeactivated", this._boundListeners.onSplitViewDeactivated), window.addEventListener("ZenCompactMode:Toggled", this._boundListeners.onCompactModeToggled), window.addEventListener("GlanceOpen", this._boundListeners.onGlanceOpen), window.addEventListener("resize", this._boundListeners.onResize);

@@ -70,7 +70,10 @@
   &.options-visible {
     #ses-engine-select, .ses-preview-engine {
       width: max-content;
-      max-width: 220px;
+      /* Keep the gap beside the grip clickable. The centre of the resting
+         icon lands here when the selector expands under the pointer. */
+      padding-right: 5px;
+      max-width: 225px;
       min-width: 30px;
 
       span {
@@ -85,7 +88,6 @@
       opacity: 1;
       width: 14px;
       scale: 0.8;
-      margin-left: 5px;
     }
   }
 
@@ -380,9 +382,10 @@
       right: unset !important;
     }
 
-    #ses-drag-handle, .ses-preview-handle {
-      margin-left: 0 !important;
-      margin-right: 5px !important;
+    &:is(:hover, :focus-within, .is-dragging, .options-visible) {
+      #ses-engine-select, .ses-preview-engine {
+        padding: 0 0 0 5px;
+      }
     }
   }
 }

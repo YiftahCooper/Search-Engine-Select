@@ -3,6 +3,14 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.10 (12 December 2026)
+
+- Clicking the centre of the resting icon now opens the list even when the
+  selector expands under the pointer.
+- Escape closes the list immediately. Moving focus away or dragging the selector also closes it.
+- The list opens on the side with more room and scrolls within the window, even
+  when the selector is near the middle of a short window.
+
 ## 1.3.9 (9 December 2026)
 
 - The settings preview showed the engine's icon cut off at its edge at rest (most
