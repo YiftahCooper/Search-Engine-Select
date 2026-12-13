@@ -8,6 +8,7 @@ function mountSineSettings() {
   const DEPENDENT = ['size', 'theme', 'open-in-new-tab'].map(n => '#extension-search-engine-select-' + n);
   const SIZE_ROW = '#extension-search-engine-select-size';
   function syncRows() {
+    controls?.showIcons();
     const on = Services.prefs.getBoolPref(ENABLED, false);
     for (const id of DEPENDENT) { const row = container?.querySelector(id); if (row) row.style.display = on ? 'flex' : 'none'; }
     // The live preview sits just above Selector Size and shows with it.

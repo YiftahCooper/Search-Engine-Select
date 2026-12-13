@@ -7,7 +7,7 @@ function createEngineSettings(container) {
   const dialog = element('section'); dialog.id = 'ses-engine-manager';
   dialog.setAttribute('aria-labelledby', 'ses-manager-heading');
   const heading = element('h2', 'Search Engines'); heading.id = 'ses-manager-heading';
-  const intro = element('p', 'The engines the selector offers, in this order. Drag a handle or use Move up and Move down to reorder them, and uncheck an engine to hide it. This doesn’t change Zen’s own search settings.');
+  const intro = element('p', 'Uncheck an engine to hide it. Drag the handle or use Move up and Move down to change the order. These choices only affect the selector.');
   const error = element('p'); error.dataset.sesError = ''; error.setAttribute('role', 'alert');
   const list = element('div'); list.className = 'ses-manager-list';
   const removed = element('details'); removed.className = 'ses-removed-engines';
@@ -123,8 +123,35 @@ function createEngineSettings(container) {
   list.addEventListener('dragleave', event => { if (!list.contains(event.relatedTarget)) clearDropIndicator(); });
   function clearEdit() { error.textContent = rendered?.error || ''; editing = null; editingNative=undefined;editRaw = undefined; name.value = ''; url.value = ''; add.textContent = 'Add engine'; cancel.hidden = true; resetIconDraft(); }
   cancel.addEventListener('click', clearEdit);
+  // Sine builds every mod's card before the user opens Configure. Wait until
+  // the list is on screen before asking for icons, including site favicons.
+  const pendingIcons = new Map();
+  function rowIcon(engine) {
+    const img = element('img');
+    img.alt = ''; img.draggable = false;
+    pendingIcons.set(img, engine);
+    return img;
+  }
+  function showIcons() {
+    const host = dialog.closest('dialog');
+    if (disposed || !dialog.isConnected || (host && !host.open)) return;
+    for (const [img, engine] of pendingIcons) {
+      if (!removed.open && removed.contains(img)) continue;
+      pendingIcons.delete(img);
+      setSearchEngineIcon(img, engine, () => {
+        // A native lookup or a failed image can finish after a section closes.
+        if ((!host || host.open) && (removed.open || !removed.contains(img))) return true;
+        pendingIcons.set(img, engine);
+        return false;
+      });
+    }
+  }
+  removed.addEventListener('toggle', showIcons);
   async function render() {
     cancelDrag();
+    // A gear click both opens the dialog and refreshes the list. Drop the
+    // previous queue before the open observer gets a chance to run it.
+    pendingIcons.clear();
     const currentRevision = ++revision;
     const state = readEngineSettings();
     let engines;
@@ -168,7 +195,7 @@ function createEngineSettings(container) {
       const restore = element('button', 'Restore'); restore.type = 'button'; restore.disabled = !!state.error;
       restore.dataset.sesAction = 'restore-native'; restore.setAttribute('aria-label', `Restore ${engine.name}`);
       restore.addEventListener('click', () => mutate(next => { next.hidden = next.hidden.filter(id => id !== key); next.removed = next.removed.filter(id => id !== key); }));
-      row.append(element('span', engine.name), restore); removedList.append(row);
+      row.append(rowIcon(engine), element('span', engine.name), restore); removedList.append(row);
     }
     for (const [index, engine] of active.entries()) {
       const row = element('div'); row.className = 'ses-manager-row';
@@ -220,7 +247,7 @@ function createEngineSettings(container) {
         }));
         label.append(checkbox);
       }
-      label.append(element('span', engine.name)); row.append(label);
+      label.append(rowIcon(engine), element('span', engine.name)); row.append(label);
       const actions = element('div'); actions.className = 'ses-manager-actions'; row.append(actions);
       const button = (text, action, callback) => {
         const control = element('button', text); control.type = 'button'; control.dataset.sesAction = action;
@@ -274,6 +301,7 @@ function createEngineSettings(container) {
       const neighbor = list.children[focusIndex] || list.lastElementChild;
       restoreFocus = neighbor?.querySelector('input') || (removed.hidden ? name : removedSummary);
     }
+    showIcons();
     restoreFocus?.focus();
   }
   form.addEventListener('submit', async event => {
@@ -316,7 +344,7 @@ function createEngineSettings(container) {
   });
   dialog.append(heading, intro, list, removed, error, form, reset);
   container.append(dialog); render();
-  return {element:dialog,refresh:render,reset(){clearEdit();removed.open=false;render();},destroy(){
+  return {element:dialog,refresh:render,showIcons,reset(){clearEdit();removed.open=false;render();},destroy(){
     disposed=true;cancelUrlPreview();changeDraft();++revision;cancelDrag();document.removeEventListener('keydown',onDragKey,true);
     document.removeEventListener('dragend',cancelDrag);document.removeEventListener('drop',cancelDrag);dialog.remove();
   }};

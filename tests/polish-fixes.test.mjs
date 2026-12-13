@@ -103,3 +103,47 @@ test('a fallback after a failed icon stops once the image is discarded', async t
   img.onerror?.();
   assert.equal(img.getAttribute('src'), 'https://www.google.com/favicon.ico', 'the Google favicon service is not asked');
 });
+
+test('Configure shows icons without Edit, including after reorder and in Removed Engines', async t => {
+  const h = await harness({settings: true}); t.after(() => h.close());
+  const q = selector => h.document.querySelector(selector);
+  const images = () => [...h.document.querySelectorAll('.ses-manager-list .ses-manager-row img')];
+  await settle();
+  assert.equal(images().length, 9);
+  assert.ok(images().every(img => !img.hasAttribute('src')));
+  q('dialog').showModal(); await settle();
+  assert.ok(images().every(img => img.src && img.alt === ''));
+  const original = images().map(img => img.src);
+  q('[data-ses-action="down"]').click(); await settle();
+  assert.deepEqual(images().map(img => img.src), [original[1], original[0], ...original.slice(2)]);
+  q('[data-ses-action="remove-native"]').click(); await settle();
+  const details = q('.ses-removed-engines');
+  assert.ok(!details.querySelector('img').hasAttribute('src'));
+  details.open = true;
+  details.dispatchEvent(new h.w.Event('toggle'));
+  assert.equal(details.querySelector('img').src, original[1]);
+  q('dialog').close(); await settle();
+  assert.ok(images().every(img => !img.hasAttribute('src')));
+});
+
+test('a gear click asks once, and a collapsed list waits to resume native icon lookup', async t => {
+  const google = delayedEngine('Google', 'https://www.google.com');
+  let requests = 0;
+  const resolveIcon = google.engine.getIconURL;
+  google.engine.getIconURL = () => { requests++; return resolveIcon(); };
+  const h = await harness({settings: true, getEngines: async () => [google.engine]}); t.after(() => h.close());
+  const q = selector => h.document.querySelector(selector);
+  await settle();
+  const gear = q('.sineItemConfigureButton');
+  gear.addEventListener('click', () => q('dialog').showModal(), true);
+  gear.click(); await settle();
+  assert.equal(requests, 1);
+  q('[data-ses-action="remove-native"]').click(); await settle();
+  const details = q('.ses-removed-engines');
+  details.open = true; details.dispatchEvent(new h.w.Event('toggle')); await settle();
+  assert.equal(requests, 2);
+  details.open = false; google.resolve(''); await settle();
+  assert.equal(details.querySelector('img').getAttribute('src'), null);
+  details.open = true; details.dispatchEvent(new h.w.Event('toggle')); await settle();
+  assert.equal(details.querySelector('img').src, 'https://www.google.com/favicon.ico');
+});

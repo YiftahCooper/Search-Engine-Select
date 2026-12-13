@@ -299,6 +299,33 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+[mod-id="search-engine-select"] .sineItemPreferenceDialog {
+  box-sizing: border-box !important;
+  width: min(728px, 100vw - 32px) !important;
+  min-width: 0 !important;
+}
+[mod-id="search-engine-select"] .sineItemPreferenceDialogContent {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+[mod-id="search-engine-select"] .sineItemPreferenceDialogContent hbox:has(menulist) {
+  flex-wrap: wrap;
+}
+[mod-id="search-engine-select"] .sineItemPreferenceDialogContent > * {
+  box-sizing: border-box;
+  min-width: 0;
+  margin-inline: 0 !important;
+}
+[mod-id="search-engine-select"] .sineItemPreferenceDialogTopBar { flex-wrap: wrap; }
+[mod-id="search-engine-select"] .sineItemPreferenceLabel { overflow-wrap: anywhere; }
+#ses-engine-manager .ses-manager-row img {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+#ses-engine-manager .ses-manager-label input { flex: none; }
+#ses-engine-manager .ses-manager-actions { max-width: 100%; }
 /* Keep sentence punctuation with the text in a mirrored settings window. */
 [mod-id="search-engine-select"] .sineItemPreferenceLabel,
 #ses-selector-preview .ses-preview-caption,

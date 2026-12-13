@@ -1,158 +1,158 @@
 # Search Engine Select
 
-A small button on the edge of every search-results page. Click it, pick another engine,
-and the same words are searched there: Google to YouTube, Bing to Google Maps, without
-retyping.
+Search for *how to mend a zip* on Google, then try the same words on YouTube
+without typing them again. On a results page the mod recognises in
+[Zen Browser](https://zen-browser.app/), click the small button at the edge
+of the page and choose another search engine.
 
-![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
+![The selector open on a results page, with choices including Google, YouTube, Google Maps and Reddit.](screenshots/hero.png)
 
-*A fork of [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select),
-maintained by YiftahCooper. Version 1.3.13.*
+*Version 1.3.14. YiftahCooper's fork of
+[Bibek Bhusal's Search Engine Select](https://github.com/Vertex-Mods/Search-Engine-Select).*
 
-## Features
+## Choose where to see the results
 
-### Switch engine on a results page
+The button shows the current engine's icon. Point at it to see the name,
+click to open the list, then choose how to open your next search.
 
-The button appears only on a results page of an engine it knows: the engines installed
-in Zen (Settings → Search) plus the extra ones in its own list. It sits on the right edge
-of the window (the left if Zen's sidebar is on the right) and shows the current engine's
-icon. Point at it to see the engine's name. Press Escape to close the list.
+![At rest the button shows an icon. Pointing at it reveals the engine name and a dotted handle.](screenshots/at-rest-and-hover.png)
 
-![Left: the selector at rest, only an icon at the window edge. Right: with the pointer over it, it also shows the engine name and a drag handle.](screenshots/at-rest-and-hover.png)
+- **Click** an engine to use the same tab. From a pinned tab (a tab you keep
+  in the sidebar), Zen may open another tab to keep your pin in place.
+- **Ctrl-click** (Command-click on a Mac) or **middle-click** to open a
+  background tab. This lets you compare results later. If you use a container
+  (a separate sign-in session), the new tab stays in the same container.
+  **Open Searches in a Background Tab** is on by default.
+  Turn it off to ignore these clicks.
+- **Alt-click** to open Glance (Zen's floating page preview). If you're
+  already in Glance, the new results replace the page in that preview.
+  If you use [Glance Bubbles](https://github.com/YiftahCooper/Zen-Mods/tree/main/glance-bubbles),
+  **Open New Glances** can send a new search straight to a bubble.
 
-- **Click** an engine to search there in the same tab. If you are on a pinned tab,
-  Zen may open the new website in another tab to keep your pin in place.
-- **Ctrl-click** (Command-click on a Mac) or **middle-click** to search in a background
-  tab. If the page is in a container, the new tab uses the same container.
-  Turn off **Ctrl-Click or Middle-Click Searches in a New Tab** to ignore those clicks.
-- **Alt-click** to search in Glance (Zen's preview window that floats over the page).
-  If you're already in Glance, the search replaces the page in that preview.
+Scroll inside a long list to see more engines. You can also use **Tab** to
+reach an engine and **Enter** to choose it. Press **Escape** or click
+elsewhere to close the list. Searches can include other alphabets and symbols
+like `&`.
 
-Your words carry over exactly, other alphabets and symbols such as `&` included.
-In split view and Glance, the button follows the active page. While Zen's floating
-address bar is open (after Ctrl+L, for example), the button steps aside and comes
-back when the bar closes.
+## Move or hide the button
 
-**Show the Selector on Search Pages** (on by default) turns the button off everywhere.
+Look on the edge opposite Zen's sidebar. In Split View (several pages side by
+side or stacked) and Glance, the button follows the active page. It hides
+while Zen's floating address bar is open.
 
-### Move it
+Drag the dotted handle up or down and release it. Zen remembers the height
+after a restart. Switching tabs or leaving the window mid-drag cancels the
+move.
 
-Drag the dotted handle up or down. It stays at that height, also after you restart Zen.
-(Before version 1.3.9 a setting, Remember Where I Drag It, could make a drag last only
-until a restart. It is gone, and a drag is always remembered.)
+In the [mod's settings](#install), **Show the Selector on Search Pages** is
+on by default. Turn it off to hide the button. The preview, size, colour
+and click options disappear too. You can still edit your engine list.
 
-### Size and colours
+## Pick a size and colour
 
-**Selector Size** is Small, Normal (the default) or Large, for the button and its list.
-**Selector Colours**:
+**Selector Size** changes the button and the list. Choose **Small**, **Normal**
+(the default) or **Large**. **Selector Colours** starts at **Automatic**, which
+follows Zen's light or dark appearance. You can also keep **Dark**, **Light**
+or **AMOLED (Pure Black)** all the time.
 
-![The selector in its three fixed colours: Dark, Light and AMOLED. Automatic uses the Light look in light Zen and the Dark look in dark Zen.](screenshots/themes.png)
+![The three fixed colour choices, from left to right, are Dark, Light and AMOLED.](screenshots/themes.png)
 
-- **Automatic** (the default for new installs): Light when Zen is light, Dark when Zen is
-  dark.
-- **Dark**, **Light** or **AMOLED (Pure Black)**: always that look.
+The settings preview shows the button at its actual size, both at rest and
+with the pointer over it. **Automatic** shows both the light and dark versions.
+The preview uses your default engine, or the first available engine if you
+hid the default. If you upgraded from before 1.3.6, your old colour choice
+stays in place until you change it.
 
-Above **Selector Size**, the settings show the selector at its real size, at rest and as
-when you point at it, with your default engine (or the first engine in your list, if
-you hid the default from the selector). With **Automatic** it shows both looks, one
-row labelled *In light Zen* and one *In dark Zen*. It changes as soon as you pick
-another size or colour, so you can try them without opening a search page.
+![The live preview in light and dark Zen above the size and colour menus, click option and Search Engines list.](screenshots/settings.png)
 
-If you used the mod before version 1.3.6, your colours stayed as they were (Dark unless
-you had changed them). Choose Automatic to switch.
+## Choose which engines to offer
 
-### Your own engine list
+Each row shows the icon you’ll see in the selector. The list starts with
+the engines in **Zen Settings → Search**. The mod adds
+up to seven more, skipping duplicates.
 
-Besides Zen's own engines, the list has seven extra entries: **Google Images, YouTube,
-Google Maps, Google Scholar, Reddit, Reddit via Google** (Google results from reddit.com
-only) and **PDFs via Google** (Google results that are PDF files). Switching away from the
-last two removes the `site:reddit.com` or `filetype:pdf` they added.
+- **Google Images**, **YouTube**, **Google Maps** and **Google Scholar** search
+  for pictures, videos, places and research papers.
+- **Reddit** uses Reddit's own search. **Reddit via Google** asks Google to
+  look only on Reddit.
+- **PDFs via Google** limits Google results to PDF files.
 
-The **Search Engines** list in the settings changes all of this, without touching Zen's
-own search settings:
+When you leave a filtered Google search, the mod drops the `site:reddit.com`
+or `filetype:pdf` it added. Your next engine gets the original words.
 
-![The settings: Show the Selector on Search Pages, a preview of the selector at rest and pointed at, in light Zen and in dark Zen, Selector Size, Selector Colours set to Automatic, Ctrl-Click or Middle-Click Searches in a New Tab, then the Search Engines list with a drag handle, a checkbox and Move up, Move down, Edit and Remove buttons for each engine.](screenshots/settings.png)
+Under **Search Engines** in the mod's settings, changes affect only the
+selector. Zen's default search engine stays the same.
 
-- **Order:** drag an engine's dotted handle, or use **Move up** and **Move down**.
-- **Hide:** uncheck an engine to keep it in the list but take it off the button.
-  If you hide every engine, the button disappears until you check one again.
-- **Remove:** takes it out of the list. Zen's engines and the seven extra ones can be
-  brought back under **Removed Engines**. One you added yourself is gone for good, so
-  uncheck it instead if you may want it again.
-- **Add:** fill in **Engine Name** and **Search URL** below the list. Write
-  `{searchTerms}` where the words go, as in `https://example.com/search?q={searchTerms}`.
-  It must start with `https://`.
-- **Edit:** change an engine's name, address or icon.
+- Drag the dotted handle beside an engine or use **Move up** and **Move down**.
+- Uncheck an engine to hide it. If you hide every engine, the button disappears
+  until you check one again.
+- **Remove** takes an engine off the list. Under **Removed Engines**, use
+  **Restore** to bring back Zen's engines or the built-in extras. Removing
+  one you added yourself deletes it permanently. Uncheck it if you're unsure.
+- **Edit** lets you change a name, address or icon. Choose **Save engine** to
+  keep the changes or **Cancel edit** to discard them.
 
-![Editing the YouTube entry: Engine Name, Search URL with {searchTerms}, the Icon menu set to Automatic (Default), the YouTube icon with Reset to default, and Save engine and Cancel edit buttons.](screenshots/edit-engine.png)
+### Add a search site
 
-For the icon, keep **Automatic** (the website's own icon, which the preview updates as
-you type the address), pick a built-in symbol (Picture, PDF Document, Discussion, Map,
-Book or Search), or choose **Image From a Web Address** and paste the address of an
-HTTPS image. The preview is drawn at the selector's size. Choose **Load preview**, then **Save engine**. The image is
-downloaded once, made small and saved with your settings, so it works offline.
+1. Search the site for a single word, such as `zippers`. Copy the results
+   address from Zen's address bar.
+2. Below the list, enter an **Engine Name** and paste the address in **Search URL**.
+   Replace the word with `{searchTerms}`. For example,
+   `https://example.com/search?q=zippers` becomes
+   `https://example.com/search?q={searchTerms}`.
+3. Use an address starting with `https://` and include `{searchTerms}` exactly
+   once. Choose an icon if you like, then click **Add engine**.
 
-## Settings
+![Editing YouTube's name and search address, with an icon preview, Save engine and Cancel edit.](screenshots/edit-engine.png)
 
-Settings apply as soon as you change them, except in the engine list: a new or edited
-engine is kept only when you press **Add engine** or **Save engine**. The preview, size,
-colours and the click setting show only while the selector is on; the engine list is
-always there.
+**Icon** starts at **Automatic**. The preview updates when you pause after
+typing a valid address. You can also pick **Picture**, **PDF Document**,
+**Discussion**, **Map**, **Book** or **Search**.
 
-| Setting | What it does | Default |
-| --- | --- | --- |
-| Show the Selector on Search Pages | Turns the button on or off ([Switch engine](#switch-engine-on-a-results-page)). The engine list keeps your choices. | On |
-| Selector Size | Small, Normal or Large ([Size and colours](#size-and-colours)). | Normal |
-| Selector Colours | Automatic, Dark, Light or AMOLED (Pure Black). | Automatic |
-| Ctrl-Click or Middle-Click Searches in a New Tab | Off: those clicks do nothing. | On |
-| Search Engines | Order, hide, remove, add and edit engines ([Your own engine list](#your-own-engine-list)). | Zen's engines and seven extras |
+For a custom icon, choose **Image From a Web Address** and paste a direct
+HTTPS link to an image up to 256 KB in **Image Address**. Click **Load preview**
+and then **Add engine** or **Save engine**. The mod saves a small copy for
+offline use. **Reset to default** returns to the automatic icon.
 
-## Privacy
+## If something looks wrong
 
-The extra engines' icons are built in, and Zen's engines use the icons Zen ships. For an
-engine you add, the mod asks that website for its small icon (`/favicon.ico`). If one of
-Zen's engines has no icon and its website gives none, the mod asks Google's icon service,
-sending only the site's name: never your search words, and never local or private
-addresses. Your search words go only to the engine you click.
+- **No button on a results page?** The mod needs to recognise the search words
+  in the address. If the site redirects you, try adding the final results
+  address as a new engine. Sites that hide the words from the address may
+  not work. Google Maps can also change its address as you move the map.
+- **A magnifying glass in the preview?** The settings page skips images
+  served over plain HTTP. The button on a results page may still show the icon.
+- **“Saved engine settings are invalid”?** Choose **Back up and reset invalid
+  settings** to keep a backup of the damaged list and start a fresh one.
+- **Two buttons?** Check Sine for another copy of the mod.
 
-## Limits and problems
+## Privacy and compatibility
 
-- It recognises ordinary search addresses only. A site that searches with a hidden form,
-  or jumps to another address after searching, may not show the button. Add the results
-  address you see after a search as your own engine, with your words replaced by
-  `{searchTerms}`.
-- Google Maps changes its address as you move the map, and the button may disappear.
-- The settings page loads only secure images, so in the settings preview an engine icon
-  that comes from a plain `http://` address is skipped: the preview tries the next icon
-  source and may show a plain magnifier, where the selector on a search page can show
-  the icon.
-- "Saved engine settings are invalid": the stored list is damaged. The settings show a
-  button that backs it up and starts a fresh list.
-- Two buttons, or the old one still there: this fork and the original are both
-  installed. Remove one in Sine.
-- On Zen 1.26b for Linux, we checked all three button sizes with the sidebar on
-  either side, including a short window and a long engine list. We also checked
-  stacked, side-by-side and three-page splits and Glance.
-- Tested on Zen 1.25.1b (December 2026) on Linux in a fresh profile, light and dark, with
-  the sidebar on either side, compact mode, split view and Glance. Zen has no official
-  mod interface, so a Zen update can break things; please report it.
+The mod sends your search to the engine you choose. The seven extras include
+their icons. For an engine you add, the list and the automatic preview can request
+the site's icon, even before you save an edit. For Zen's own engines, if neither Zen nor the
+site supplies an icon, the mod may ask Google's icon service for one. That
+request includes the site's name without your search words.
+
+Tested with Sine in fresh Linux profiles on Zen 1.26b. Checks covered all three
+sizes, the sidebar on either side, short windows, long lists, Glance and
+layouts with two or three pages.
 
 ## Credits and licence
 
-Created by [Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select)
-(Vertex-Mods); this fork is based on upstream version 1.1.32 (details in
-`UPSTREAM.json`). MIT licence, see [LICENSE](LICENSE). Changes are in
-[CHANGELOG.md](CHANGELOG.md); notes for developers in [DEVELOPMENT.md](DEVELOPMENT.md).
+Created by [Bibek Bhusal (Vertex-Mods)](https://github.com/Vertex-Mods/Search-Engine-Select).
+This fork builds on [version 1.1.32](UPSTREAM.json).
+[MIT licence](LICENSE) · [Version history](CHANGELOG.md) · [Development notes](DEVELOPMENT.md)
 
 ## Install
 
-Install this address in Sine. It replaces the original mod (same mod ID), so don't
-install both.
+Use the [Zen Mods installation guide](https://github.com/YiftahCooper/Zen-Mods#installation)
+with **Enable installing JS from unofficial sources** turned on in Sine.
 
 ```text
 https://github.com/YiftahCooper/Search-Engine-Select
 ```
 
-It runs JavaScript, so Sine's **Enable installing JS from unofficial sources** must be on.
-The settings are under the gear on its card in **More settings → Sine Mods**. More in
-[Zen-Mods: Installation](https://github.com/YiftahCooper/Zen-Mods#installation).
+This fork replaces the original. Both use the same mod ID, so install only one.
+For settings, open **Settings → More settings → Sine Mods** and click the
+gear on the mod's card.

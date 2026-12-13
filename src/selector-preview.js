@@ -15,7 +15,7 @@ function createSelectorPreview() {
   };
   const element = make('div'); element.id = 'ses-selector-preview';
   element.setAttribute('aria-hidden', 'true');
-  const caption = make('p', 'ses-preview-caption', 'Preview at real size, at the edge of a search page: at rest, and when you point at it.');
+  const caption = make('p', 'ses-preview-caption', 'Actual size, before and after you point at the button.');
   element.append(caption);
   const engines = [];
   for (const [scheme, label] of [['light', 'In light Zen'], ['dark', 'In dark Zen']]) {

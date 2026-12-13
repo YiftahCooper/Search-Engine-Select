@@ -3,6 +3,11 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.14 (13 December 2026)
+
+- Settings now fit a narrower window. Each engine shows its icon as soon
+  as you open the list, including when you expand Removed Engines.
+
 ## 1.3.13 (13 December 2026)
 
 - In right-to-left windows, search and image addresses now read left to right

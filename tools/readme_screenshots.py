@@ -326,6 +326,11 @@ def dialog_rect(js, part):
 
 def settings(s, js, full):
     js(OPEN_SETTINGS)
+    if not js("""const d = window.__sesShotTab.linkedBrowser.contentDocument.querySelector('dialog[open]');
+      const rows = [...d.querySelectorAll('.ses-manager-list .ses-manager-row')];
+      return d.getBoundingClientRect().width <= 728 && d.scrollWidth <= d.clientWidth + 1 &&
+        rows.length > 0 && await until(() => rows.every(row => row.querySelector('img')?.naturalWidth > 0));"""):
+        raise AssertionError('Settings too wide or missing engine icons before Edit')
     r = dialog_rect(js, 'top')
     grab(s, 'settings.png', (r['x'] + 4, r['y'] + 4, r['w'] - 8, r['lb'] + 12 - r['y'] - 4), full)
     r = dialog_rect(js, 'edit')
@@ -657,7 +662,7 @@ def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
     display = os.environ.get('ZENSHOT_DISPLAY', '127.0.0.1:95')
     prefs = {**PREFS, 'intl.l10n.pseudo': 'bidi'} if 'rtl' in names else PREFS
-    with Screen(size=(1280, 800), scale=2, display=display) as s, s.zen('ses-shots', mods=[REPO], prefs=prefs) as z:
+    with Screen(size=(1280, 1040 if names == ['settings'] else 800), scale=2, display=display) as s, s.zen('ses-shots', mods=[REPO], prefs=prefs) as z:
         z.ready()
         ZEN.append(z)
         s.fit(z)

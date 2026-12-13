@@ -1,7 +1,7 @@
 [
   {
     "property": "extension.search-engine-select.enabled",
-    "label": "Show the Selector on Search Pages\nOff: the button never appears. The engine list below keeps your choices for when you turn it back on.",
+    "label": "Show the Selector on Search Pages\nYou can still edit the list below while the button is hidden.",
     "type": "checkbox",
     "placeholder": false,
     "defaultValue": true
@@ -37,7 +37,7 @@
   },
   {
     "property": "extension.search-engine-select.theme",
-    "label": "Selector Colours\nAutomatic is light when Zen is light and dark when Zen is dark.",
+    "label": "Selector Colours\nAutomatic follows Zen’s light or dark appearance.",
     "type": "dropdown",
     "placeholder": false,
     "defaultValue": "auto",
@@ -70,7 +70,7 @@
   },
   {
     "property": "extension.search-engine-select.open-in-new-tab",
-    "label": "Ctrl-Click or Middle-Click Searches in a New Tab\nThe tab opens in the background (Command-click on a Mac). Off: those clicks do nothing.",
+    "label": "Open Searches in a Background Tab\nUse Ctrl-click (Command-click on Mac) or middle-click. Turn off to ignore these clicks.",
     "type": "checkbox",
     "defaultValue": true,
     "conditions": [

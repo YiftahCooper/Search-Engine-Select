@@ -2,7 +2,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.13
+// @version         1.3.14
 // @lastUpdated     2026-12-13
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -40,12 +40,13 @@
     } catch {}
     return [...new Set([...candidates, genericSearchIcon])];
   }
-  function setSearchEngineIcon(img, engine) {
+  function setSearchEngineIcon(img, engine, canLoad = null) {
     let candidates = searchEngineIcons(engine);
     let index = 0;
     img.alt = '';
     img.setAttribute('referrerpolicy', 'no-referrer');
     const advance = () => {
+      if (canLoad && !canLoad()) { img.onerror = null; return; }
       // Install the handler before src, and remove it at the terminal fallback.
       // Each candidate is attempted at most once per rendered image.
       img.onerror = index < candidates.length - 1 ? next : null;
