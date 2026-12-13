@@ -4,6 +4,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { harness, config, enabled, engine, tick } from './harness.mjs';
 
+test('the installed script and Sine advertise the same version and update date', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../theme.json', import.meta.url), 'utf8'));
+  const script = await readFile(new URL('../search-engine-select-runtime.uc.js', import.meta.url), 'utf8');
+  assert.equal(script.match(/^\/\/ @version\s+(\S+)/m)?.[1], manifest.version);
+  assert.equal(script.match(/^\/\/ @lastUpdated\s+(\S+)/m)?.[1], manifest.updatedAt.slice(0, 10));
+});
+
 // Sine's manager records (script URL, window) -> unload callback. A null
 // callback means already loaded and cannot unload, so that URL is skipped.
 // This models the boundary in the installed Sine manager, not native execution.

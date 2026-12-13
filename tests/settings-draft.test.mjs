@@ -69,6 +69,19 @@ test('a stale draft is still rejected after a refreshed window changes its own l
   assert.match(h.document.querySelector('[data-ses-error]').textContent, /another window/);
 });
 
+test('a right-to-left editor keeps both address fields left-to-right and the engine name local', async t => {
+  const h = await harness({ settings: true, beforeEvaluate: w => { w.document.documentElement.dir = 'rtl'; } });
+  t.after(() => h.close());
+  row(h, 'custom-preset-youtube').querySelector('[data-ses-action=edit]').click();
+  const field = name => h.document.querySelector(`[name="ses-${name}"]`);
+  field('icon').value = 'url';
+  field('icon').dispatchEvent(new h.w.Event('change'));
+  const direction = name => field(name).closest('[dir]').dir;
+  assert.equal(direction('url'), 'ltr');
+  assert.equal(direction('icon-url'), 'ltr');
+  assert.equal(direction('name'), 'rtl');
+});
+
 test('Automatic icon preview follows the search address as it is typed', async t => {
   const h = await harness({ settings: true }); t.after(() => h.close());
   h.document.querySelector('dialog').setAttribute('open', '');   // as Sine shows it

@@ -299,6 +299,13 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Keep sentence punctuation with the text in a mirrored settings window. */
+[mod-id="search-engine-select"] .sineItemPreferenceLabel,
+#ses-selector-preview .ses-preview-caption,
+#ses-engine-manager p,
+#ses-engine-manager .ses-icon-tools [role="status"] {
+  unicode-bidi: plaintext;
+}
 [mod-id="search-engine-select"] #ses-engine-manager {
   display: block;
   min-height: 0;

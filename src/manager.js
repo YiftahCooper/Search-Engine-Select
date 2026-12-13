@@ -17,7 +17,7 @@ function createEngineSettings(container) {
   const nameLabel = element('label', 'Engine Name');
   const name = element('input'); name.name = 'ses-name'; name.maxLength = 80; nameLabel.append(name);
   const urlLabel = element('label', 'Search URL ({searchTerms} Marks Your Words)');
-  const url = element('input'); url.name = 'ses-url'; url.type = 'url'; url.maxLength = 2048; url.placeholder = 'https://example.com/search?q={searchTerms}'; urlLabel.append(url);
+  const url = element('input'); url.name = 'ses-url'; url.type = 'url'; url.dir = 'ltr'; url.maxLength = 2048; url.placeholder = 'https://example.com/search?q={searchTerms}'; urlLabel.append(url);
   const add = element('button', 'Add engine'); add.type = 'submit'; add.dataset.sesAction = 'add';
   const cancel = element('button', 'Cancel edit'); cancel.type = 'button'; cancel.hidden = true;
   const iconLabel = element('label','Icon');
@@ -26,7 +26,7 @@ function createEngineSettings(container) {
     const option=element('option',text);option.value=value;iconChoice.append(option);
   }
   const imageLabel = element('label','Image Address'); imageLabel.hidden=true;
-  const imageUrl = element('input'); imageUrl.name='ses-icon-url'; imageUrl.type='url';imageUrl.maxLength=2048;
+  const imageUrl = element('input'); imageUrl.name='ses-icon-url'; imageUrl.type='url';imageUrl.dir='ltr';imageUrl.maxLength=2048;
   imageUrl.placeholder='https://example.com/icon.png';imageLabel.append(imageUrl);
   const iconTools = element('div'); iconTools.className='ses-icon-tools';
   const preview = element('img'); preview.className='ses-icon-preview';preview.alt='Icon preview';preview.hidden=true;

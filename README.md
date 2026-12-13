@@ -7,7 +7,7 @@ retyping.
 ![A search-results page in Zen. On the right edge, the selector is open and lists Google, Bing, DuckDuckGo, Example Search, Google Images, YouTube, Google Maps, Google Scholar, Reddit, Reddit via Google and PDFs via Google.](screenshots/hero.png)
 
 *A fork of [Search Engine Select by Bibek Bhusal](https://github.com/Vertex-Mods/Search-Engine-Select),
-maintained by YiftahCooper. Version 1.3.12.*
+maintained by YiftahCooper. Version 1.3.13.*
 
 ## Features
 

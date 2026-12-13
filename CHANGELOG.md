@@ -3,6 +3,11 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.13 (13 December 2026)
+
+- In right-to-left windows, search and image addresses now read left to right
+  as you type. Punctuation stays at the end of English instructions and errors.
+
 ## 1.3.12 (13 December 2026)
 
 - Ctrl-click and middle-click keep the search page's container. Alt-click inside
