@@ -7,7 +7,7 @@ of the page and choose another search engine.
 
 ![The selector open on a results page, with choices including Google, YouTube, Google Maps and Reddit.](screenshots/hero.png)
 
-*Version 1.3.14. YiftahCooper's fork of
+*Version 1.3.15. YiftahCooper's fork of
 [Bibek Bhusal's Search Engine Select](https://github.com/Vertex-Mods/Search-Engine-Select).*
 
 ## Choose where to see the results

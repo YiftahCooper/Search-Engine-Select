@@ -153,3 +153,53 @@ test('expanding Glance leaves pane positioning even without a tab switch', async
   assert.equal(root.style.getPropertyValue('--ses-pane-x'), '');
   assert.equal(root.style.top, '60%');
 });
+
+test('search starts during the fade and reopening cancels only the old dismissal', async t => {
+  const h = await harness(); t.after(() => h.close());
+  const button = h.document.querySelector('#ses-engine-select');
+  const menu = h.document.querySelector('#ses-engine-options');
+  const google = menu.children[1];
+  const fade = { cancel() { this.cancelled = true; } };
+  menu.animate = () => fade;
+  button.click();
+  google.focus();
+  google.click();
+  assert.equal(h.navigations[0][0], 'https://www.google.com/?q=hello');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(h.document.activeElement, button);
+  assert.ok(menu.inert && google.classList.contains('is-picked'));
+  h.document.body.click();
+  assert.equal(menu.style.display, 'block');
+  h.w.gBrowser.selectedBrowser.currentURI.spec = h.navigations[0][0];
+  for (const listener of h.progress) listener.onLocationChange(h.w.gBrowser.selectedBrowser);
+  assert.equal(button.textContent, 'DuckDuckGo');
+  button.click();
+  assert.ok(fade.cancelled);
+  fade.onfinish();
+  assert.equal(menu.style.display, 'block');
+  assert.equal(menu.inert, false);
+  assert.equal(menu.querySelector('.is-picked'), null);
+  assert.equal(button.textContent, 'Google');
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+});
+
+test('choosing the current engine finishes cleanly, and reduced motion skips the fade', async t => {
+  const h = await harness(); t.after(() => h.close());
+  const button = h.document.querySelector('#ses-engine-select');
+  const menu = h.document.querySelector('#ses-engine-options');
+  let animations = 0;
+  const fade = { cancel() {} };
+  menu.animate = () => { animations++; return fade; };
+  button.click();
+  menu.firstElementChild.click();
+  assert.equal(h.navigations.length, 0);
+  fade.onfinish();
+  assert.equal(menu.style.display, 'none');
+  assert.equal(menu.inert, false);
+  h.w.matchMedia = () => ({ matches: true });
+  button.click();
+  menu.children[1].click();
+  assert.equal(animations, 1);
+  assert.equal(menu.style.display, 'none');
+  assert.equal(h.navigations.length, 1);
+});

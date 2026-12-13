@@ -110,8 +110,6 @@
 
       span {
         opacity: 1;
-        scale: 1;
-        width: auto;
         margin-inline-end: 5px;
       }
     }
@@ -156,11 +154,8 @@
       overflow: hidden;
       text-overflow: ellipsis;
       opacity: 0;
-      scale: 0;
-      width: 0;
-      transform-origin: var(--ses-end);
       color: var(--ses-text-color);
-      transition: all 0.2s 0.1s ease-in-out;
+      transition: opacity 140ms ease;
     }
   }
 
@@ -176,6 +171,12 @@
     opacity: 0;
     transition: all 0.2s ease;
     transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #ses-engine-select, #ses-engine-select span, #ses-drag-handle {
+      transition: none;
+    }
   }
 
   #ses-engine-options {
@@ -219,7 +220,7 @@
       gap: 8px;
       border-radius: 4px;
 
-      &:hover {
+      &:is(:hover, .is-picked) {
         background-color: var(--ses-hover-bg);
       }
 

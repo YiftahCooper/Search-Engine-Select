@@ -3,7 +3,7 @@
 // @name            Search Engine Select
 // @description     Adds a floating UI to switch search engines on a search results page.
 // @author          Bibek Bhusal
-// @version         1.3.14
+// @version         1.3.15
 // @lastUpdated     2026-12-13
 // @ignorecache
 // @homepage        https://github.com/YiftahCooper/Search-Engine-Select
@@ -1035,6 +1035,7 @@ function mountSineSettings() {
     _container: null,
     _engineSelect: null,
     _engineOptions: null,
+    _selectionFade: null,
     _dragHandle: null,
     _engineCache: [],
     _currentSearchInfo: null,
@@ -1091,6 +1092,7 @@ function mountSineSettings() {
     },
     destroy() {
       ++this._generation;
+      this.hideOptionsOnClickOutside();
       this._initializing = null;
       for (const timer of this._timers) clearTimeout(timer);
       this._timers.clear();
@@ -1149,7 +1151,8 @@ function mountSineSettings() {
         return;
       const appearing = !this.isVisible();
       if (appearing) this._container.style.display = "flex";
-      this.updateSelectedEngineDisplay();
+      // Let the old name fade out before a differently sized one replaces it.
+      if (!this._selectionFade) this.updateSelectedEngineDisplay();
       // Layout reads happen only while visible; re-check the saved position
       // whenever the selector reappears, since the window may have changed.
       if (appearing) this.applyPosition();
@@ -1243,17 +1246,16 @@ function mountSineSettings() {
       this.applyPosition();
       if (this._engineOptions?.style.display === "block") this.positionOptions();
     },
-    async handleEngineClick(event, newEngine) {
-      const generation = this._generation;
+    handleEngineClick(event, newEngine) {
       event.preventDefault(); event.stopPropagation();
-      if (!this._currentSearchInfo?.term)
+      if (this._selectionFade || !this._currentSearchInfo?.term)
         return;
       let term = this._currentSearchInfo.term, submission = newEngine.getSubmission(term), newUrl = submission?.uri?.spec, where = null;
       if (!newUrl) return;
       const newTabGesture = event.button === 1 || (event.button === 0 && (event.ctrlKey || event.metaKey));
       if (newTabGesture && !Services.prefs.getBoolPref('extension.search-engine-select.open-in-new-tab',true)) return;
       if (!newTabGesture && engineKey(newEngine) === engineKey(this._currentSearchInfo?.engine) && newUrl === gBrowser.selectedBrowser.currentURI.spec) {
-        this.hideOptionsOnClickOutside(); return;
+        this.closeAfterSelection(event.currentTarget); return;
       }
       if (newTabGesture)
         where = "background tab";
@@ -1266,11 +1268,34 @@ function mountSineSettings() {
         this.hideOptionsOnClickOutside();
         return;
       }
-      const opened = await openLink(newUrl, where);
-      if (generation !== this._generation || !this._container) return;
-      if (opened)
-        this.updateSelectedEngineDisplay();
-      this.hideOptionsOnClickOutside();
+      this.closeAfterSelection(event.currentTarget);
+      // The location change updates the label when the new search arrives.
+      openLink(newUrl, where);
+    },
+    closeAfterSelection(option) {
+      const menu = this._engineOptions;
+      if (menu.contains(document.activeElement)) this._engineSelect.focus();
+      if (menu.style.display !== 'block' || !menu.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+        return this.hideOptionsOnClickOutside();
+
+      const dy = menu.classList.contains('popup-above') ? 4 : -4;
+      let fade;
+      try {
+        fade = menu.animate([
+          { opacity: 1, transform: 'translateY(0)' },
+          { opacity: 0, transform: `translateY(${dy}px)` }
+        ], { delay: 55, duration: 200, easing: 'ease-in-out', fill: 'both' });
+      } catch {
+        return this.hideOptionsOnClickOutside();
+      }
+      this._selectionFade = { fade, engine: this._currentSearchInfo.engine };
+      this._engineSelect.setAttribute('aria-expanded', 'false');
+      this._container.classList.remove('options-visible');
+      option.classList.add('is-picked');
+      menu.inert = true;
+      fade.onfinish = fade.oncancel = () => {
+        if (this._selectionFade?.fade === fade) this.hideOptionsOnClickOutside();
+      };
     },
     positionOptions() {
       const rect = this._container.getBoundingClientRect();
@@ -1304,7 +1329,8 @@ function mountSineSettings() {
     },
     toggleOptions(event) {
       event.stopPropagation();
-      if (this._engineOptions.style.display === "block") {
+      if (this._selectionFade) this.hideOptionsOnClickOutside();
+      else if (this._engineOptions.style.display === "block") {
         this.hideOptionsOnClickOutside();
         return;
       }
@@ -1313,8 +1339,18 @@ function mountSineSettings() {
       this.positionOptions();
       this._engineSelect.setAttribute('aria-expanded', 'true');
     },
-    hideOptionsOnClickOutside() {
+    hideOptionsOnClickOutside(event) {
       if (!this._engineOptions || !this._container) return;
+      if (this._selectionFade) {
+        // The click and focusout from the same press must not cut the fade short.
+        if (event) return;
+        const { fade, engine } = this._selectionFade;
+        this._selectionFade = null;
+        fade.cancel();
+        this._engineOptions.inert = false;
+        this._engineOptions.querySelector('.is-picked')?.classList.remove('is-picked');
+        if (engine !== this._currentSearchInfo?.engine) this.updateSelectedEngineDisplay();
+      }
       // Runs for every chrome click: skip the writes when the menu is closed.
       if (this._engineOptions.style.display !== "block" && !this._container.classList.contains("options-visible") && this._engineSelect?.getAttribute('aria-expanded') !== 'true') return;
       this._engineOptions.style.display = "none", this._container.classList.remove("options-visible");
@@ -1373,7 +1409,7 @@ function mountSineSettings() {
       container.style.top = this._preferredTop;
       this._container = container, this._engineSelect = container.querySelector("#ses-engine-select"), this._dragHandle = container.querySelector("#ses-drag-handle"), this._engineOptions = container.querySelector("#ses-engine-options"), document.documentElement.append(this._container);
       container.addEventListener('focusout', event => {
-        if (!container.contains(event.relatedTarget)) this.hideOptionsOnClickOutside();
+        if (!container.contains(event.relatedTarget)) this.hideOptionsOnClickOutside(event);
       });
       container.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || this._engineOptions.style.display !== 'block') return;

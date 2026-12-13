@@ -3,6 +3,12 @@
 Versions of this fork. Upstream history (1.1.32 and earlier) is in Git history and at
 [Vertex-Mods/Search-Engine-Select](https://github.com/Vertex-Mods/Search-Engine-Select).
 
+## 1.3.15 (13 December 2026)
+
+- When you choose an engine, the row stays highlighted briefly as the list
+  fades and the button folds away. The search starts right away. If you
+  prefer reduced motion, the list closes immediately.
+
 ## 1.3.14 (13 December 2026)
 
 - Settings now fit a narrower window. Each engine shows its icon as soon
